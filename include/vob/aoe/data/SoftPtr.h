@@ -19,10 +19,6 @@ namespace vob::aoedt
 			: m_id{ a_id }
 		{}
 
-		explicit SoftPtr(std::shared_ptr<TData const> a_data)
-			: m_data{ std::move(a_data) }
-		{}
-
 		auto const& getId() const
 		{
 			return m_id;
@@ -30,21 +26,15 @@ namespace vob::aoedt
 
 		std::shared_ptr<TData const> get(Database<TData> const& a_database) const
 		{
-			if (m_data != nullptr)
-			{
-				return m_data;
-			}
-
-			if (!m_id.has_value())
+			if (m_id == k_invalidId)
 			{
 				return nullptr;
 			}
 
-			return a_database.find(*m_id);
+			return a_database.find(m_id);
 		}
 
 	private:
-		std::optional<Id> m_id;
-		std::shared_ptr<TData const> m_data;
+		Id m_id = k_invalidId;
 	};
 }
