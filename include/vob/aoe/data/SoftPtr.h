@@ -4,7 +4,6 @@
 #include <vob/aoe/data/Id.h>
 
 #include <memory>
-#include <optional>
 
 
 namespace vob::aoedt
@@ -24,14 +23,14 @@ namespace vob::aoedt
 			return m_id;
 		}
 
-		std::shared_ptr<TData const> get(Database<TData> const& a_database) const
+		std::shared_ptr<TData const> get(Database const& a_database) const
 		{
 			if (m_id == k_invalidId)
 			{
 				return nullptr;
 			}
 
-			return a_database.find(m_id);
+			return a_database.find<TData>(m_id);
 		}
 
 	private:

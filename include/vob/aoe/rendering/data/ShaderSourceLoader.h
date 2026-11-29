@@ -2,8 +2,8 @@
 
 #include "vob/aoe/rendering/data/ShaderSource.h"
 
-#include <vob/aoe/data/Database.h>
 #include <vob/aoe/data/FilesystemIndexer.h>
+#include <vob/aoe/data/Table.h>
 
 #include <filesystem>
 #include <set>
@@ -18,7 +18,7 @@ namespace vob::aoegl
 	{
 	public:
 		ShaderSourceLoader(
-			aoedt::FilesystemIndexer const& a_indexer, aoedt::Database<std::pmr::string> const& a_stringDatabase);
+			aoedt::FilesystemIndexer const& a_indexer, aoedt::Table<std::pmr::string> const& a_stringTable);
 
 		ShaderSource load(std::filesystem::path const& a_path) const;
 
@@ -28,6 +28,6 @@ namespace vob::aoegl
 
 	private:
 		aoedt::FilesystemIndexer const& m_indexer;
-		aoedt::Database<std::pmr::string> const& m_stringDatabase;
+		aoedt::Table<std::pmr::string> const& m_stringTable;
 	};
 }

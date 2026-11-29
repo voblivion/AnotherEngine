@@ -787,7 +787,7 @@ namespace vob::aoegl
 			auto const loadCoreShaderSources = [&]
 			{
 				tryExportCoreShaders();
-				auto const coreShaderSources = debugProgramCtx.coreShaderSourcesDatabase.find(
+				auto const coreShaderSources = debugProgramCtx.coreShaderSourcesTable.find(
 					debugProgramCtx.filesystemIndexer.getRuntimeId(debugProgramCtx.coreShaderSourcesPath));
 				VOB_AOE_CHECK_LOG(coreShaderSources != nullptr, "Core shader sources not found.");
 				return coreShaderSources;
@@ -812,7 +812,7 @@ namespace vob::aoegl
 			auto const recompileWithSkyPartial = [&](auto a_recompile)
 			{
 				auto const coreShaderSources = loadCoreShaderSources();
-				auto const skyPartialSource = debugProgramCtx.shaderSourceDatabase.find(
+				auto const skyPartialSource = debugProgramCtx.shaderSourceTable.find(
 					debugProgramCtx.filesystemIndexer.getRuntimeId(debugProgramCtx.skyPartialSourcePath));
 				if (coreShaderSources != nullptr
 					&& VOB_AOE_CHECK_LOG(skyPartialSource != nullptr, "Sky partial source not found."))
@@ -873,7 +873,7 @@ namespace vob::aoegl
 				auto const& shader = debugProgramCtx.shaders[activeShaderIndex];
 				auto const& shaderDefinition = *shader.shaderDefinition;
 				auto const& sourcePath = shader.partialSourcePath;
-				auto const source = debugProgramCtx.shaderSourceDatabase.find(
+				auto const source = debugProgramCtx.shaderSourceTable.find(
 					debugProgramCtx.filesystemIndexer.getRuntimeId(sourcePath));
 				auto const gpuShaderPtr = shader.shader.lock();
 				if (coreShaderSources != nullptr

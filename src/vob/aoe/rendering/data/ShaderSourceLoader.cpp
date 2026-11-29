@@ -93,17 +93,17 @@ namespace vob::aoegl
 
 		std::shared_ptr<std::pmr::string const> readSource(
 			aoedt::FilesystemIndexer const& a_indexer,
-			aoedt::Database<std::pmr::string> const& a_stringDatabase,
+			aoedt::Table<std::pmr::string> const& a_stringTable,
 			std::filesystem::path const& a_path)
 		{
-			auto source = a_stringDatabase.find(a_indexer.getRuntimeId(a_path));
+			auto source = a_stringTable.find(a_indexer.getRuntimeId(a_path));
 			VOB_AOE_CHECK_LOG(source != nullptr, "Shader source not found: {}.", a_path.generic_string());
 			return source;
 		}
 
 		std::string expandIncludes(
 			aoedt::FilesystemIndexer const& a_indexer,
-			aoedt::Database<std::pmr::string> const& a_stringDatabase,
+			aoedt::Table<std::pmr::string> const& a_stringTable,
 			std::filesystem::path const& a_path,
 			std::vector<std::filesystem::path>& a_includeStack)
 		{
@@ -115,7 +115,7 @@ namespace vob::aoegl
 			}
 			a_includeStack.push_back(a_path);
 
-			auto const source = readSource(a_indexer, a_stringDatabase, a_path);
+			auto const source = readSource(a_indexer, a_stringTable, a_path);
 			if (source == nullptr)
 			{
 				a_includeStack.pop_back();
@@ -133,7 +133,7 @@ namespace vob::aoegl
 					expandedSource += line.substr(0, include->begin);
 					expandedSource += expandIncludes(
 						a_indexer,
-						a_stringDatabase,
+						a_stringTable,
 						aoedt::FilesystemUtils::normalize(include->path, a_path),
 						a_includeStack);
 					expandedSource += line.substr(include->end);
@@ -151,22 +151,22 @@ namespace vob::aoegl
 	}
 
 	ShaderSourceLoader::ShaderSourceLoader(
-		aoedt::FilesystemIndexer const& a_indexer, aoedt::Database<std::pmr::string> const& a_stringDatabase)
+		aoedt::FilesystemIndexer const& a_indexer, aoedt::Table<std::pmr::string> const& a_stringTable)
 		: m_indexer{ a_indexer }
-		, m_stringDatabase{ a_stringDatabase }
+		, m_stringTable{ a_stringTable }
 	{}
 
 	ShaderSource ShaderSourceLoader::load(std::filesystem::path const& a_path) const
 	{
 		auto includeStack = std::vector<std::filesystem::path>{};
-		return ShaderSource{ expandIncludes(m_indexer, m_stringDatabase, a_path, includeStack) };
+		return ShaderSource{ expandIncludes(m_indexer, m_stringTable, a_path, includeStack) };
 	}
 
 	void ShaderSourceLoader::collectDependencies(
 		std::filesystem::path const& a_path,
 		std::set<std::pair<std::type_index, std::filesystem::path>>& o_dependencies) const
 	{
-		auto const source = readSource(m_indexer, m_stringDatabase, a_path);
+		auto const source = readSource(m_indexer, m_stringTable, a_path);
 		if (source == nullptr)
 		{
 			return;

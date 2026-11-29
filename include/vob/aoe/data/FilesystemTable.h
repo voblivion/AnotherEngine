@@ -1,8 +1,8 @@
 #pragma once
 
 #include <vob/aoe/data/Cache.h>
-#include <vob/aoe/data/Database.h>
 #include <vob/aoe/data/FilesystemIndexer.h>
+#include <vob/aoe/data/Table.h>
 #include <vob/aoe/debug/Check.h>
 
 #include <algorithm>
@@ -31,18 +31,18 @@ namespace vob::aoedt
 	};
 
 	template <typename TLoader>
-	class FilesystemDatabase final
-		: public Database<typename FileLoaderTraits<TLoader>::Type>
+	class FilesystemTable final
+		: public Table<typename FileLoaderTraits<TLoader>::Type>
 	{
 		using DataType = typename FileLoaderTraits<TLoader>::Type;
 	public:
-		explicit FilesystemDatabase(FilesystemIndexer const& a_indexer, TLoader&& a_loader)
+		explicit FilesystemTable(FilesystemIndexer const& a_indexer, TLoader&& a_loader)
 			: m_indexer{ a_indexer }
 			, m_loader{ std::move(a_loader) }
 		{}
 
 		template <typename... TArgs>
-		explicit FilesystemDatabase(FilesystemIndexer const& a_indexer, TArgs&&... a_args)
+		explicit FilesystemTable(FilesystemIndexer const& a_indexer, TArgs&&... a_args)
 			: m_indexer{ a_indexer }
 			, m_loader{ std::forward<TArgs>(a_args)... }
 		{

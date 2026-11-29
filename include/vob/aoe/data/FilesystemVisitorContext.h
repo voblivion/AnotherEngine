@@ -2,7 +2,6 @@
 
 #include <vob/aoe/data/Database.h>
 #include <vob/aoe/data/FilesystemIndexer.h>
-#include <vob/aoe/data/MultiDatabase.h>
 
 #include <vob/misc/type/factory.h>
 #include <vob/misc/visitor/json_reader.h>
@@ -18,11 +17,11 @@ namespace vob::aoedt
 		FilesystemVisitorContext(
 			misty::pmr::factory const& a_factory,
 			FilesystemIndexer const& a_indexer,
-			MultiDatabase const& a_multiDatabase,
+			Database const& a_database,
 			std::filesystem::path a_basePath)
 			: m_factory{ a_factory }
 			, m_indexer{ a_indexer }
-			, m_multiDatabase{ a_multiDatabase }
+			, m_database{ a_database }
 			, m_basePath{ std::move(a_basePath) }
 		{}
 
@@ -36,9 +35,9 @@ namespace vob::aoedt
 			return m_indexer;
 		}
 
-		auto const& getMultiDatabase() const
+		auto const& getDatabase() const
 		{
-			return m_multiDatabase;
+			return m_database;
 		}
 
 		auto const& getBasePath() const
@@ -49,7 +48,7 @@ namespace vob::aoedt
 	private:
 		misty::pmr::factory const& m_factory;
 		FilesystemIndexer const& m_indexer;
-		MultiDatabase const& m_multiDatabase;
+		Database const& m_database;
 		std::filesystem::path m_basePath;
 	};
 
@@ -59,21 +58,21 @@ namespace vob::aoedt
 		FilesystemVisitorContextFactory(
 			misty::pmr::factory const& a_factory,
 			FilesystemIndexer const& a_indexer,
-			MultiDatabase const& a_multiDatabase)
+			Database const& a_database)
 			: m_factory{ a_factory }
 			, m_indexer{ a_indexer }
-			, m_multiDatabase{ a_multiDatabase }
+			, m_database{ a_database }
 		{}
 
 		auto operator()(std::filesystem::path const& a_filePath) const
 		{
-			return FilesystemVisitorContext{ m_factory, m_indexer, m_multiDatabase, a_filePath };
+			return FilesystemVisitorContext{ m_factory, m_indexer, m_database, a_filePath };
 		}
 
 	private:
 		misty::pmr::factory const& m_factory;
 		FilesystemIndexer const& m_indexer;
-		MultiDatabase const& m_multiDatabase;
+		Database const& m_database;
 	};
 }
 

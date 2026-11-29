@@ -24,7 +24,7 @@ namespace vob::misvi
 		auto const& context = a_visitor.get_context();
 		auto const path = aoedt::FilesystemUtils::normalize(rawPath, context.getBasePath());
 		auto const& indexer = context.getIndexer();
-		a_data = context.getMultiDatabase().find<TData>(indexer.getRuntimeId(path));
+		a_data = context.getDatabase().find<TData>(indexer.getRuntimeId(path));
 		return true;
 	}
 
