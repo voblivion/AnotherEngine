@@ -1,7 +1,5 @@
 #pragma once
 
-#include "vob/aoe/debug/Check.h"
-
 #include <entt/entt.hpp>
 
 #include <vector>
@@ -12,80 +10,42 @@ namespace vob::aoeng
 	struct EcsEntitySyncContext
 	{
 	public:
+		struct MirroredEntity
+		{
+			entt::entity ourEntity;
+			entt::entity theirEntity;
+		};
+
 		entt::entity tryGetOurEntity(entt::entity a_theirEntity) const
 		{
-			if (entt::to_entity(a_theirEntity) < static_cast<size_t>(m_staticEntityCount))
-			{
-				VOB_AOE_CHECK_TERMINATE_SLOW(entt::to_version(a_theirEntity) == 0, "Static entity %s was destroyed.", entt::to_entity(a_theirEntity));
-				return a_theirEntity;
-			}
-
-			auto const offset = static_cast<size_t>(entt::to_entity(a_theirEntity)) - static_cast<size_t>(m_staticEntityCount);
-			if (offset < m_toOurs.size())
-			{
-				if (m_toOurs[offset].version == entt::to_version(a_theirEntity))
-				{
-					return m_toOurs[offset].mappedEntity;
-				}
-			}
-
-			return entt::null;
+			return tryGet(m_toOurs, a_theirEntity);
 		}
 
 		entt::entity tryGetTheirEntity(entt::entity a_ourEntity) const
 		{
-			if (entt::to_entity(a_ourEntity) < static_cast<size_t>(m_staticEntityCount))
-			{
-				VOB_AOE_CHECK_TERMINATE_SLOW(entt::to_version(a_ourEntity) == 0, "Static entity %s was destroyed.", entt::to_entity(a_ourEntity));
-				return a_ourEntity;
-			}
-
-			auto const offset = static_cast<size_t>(entt::to_entity(a_ourEntity)) - static_cast<size_t>(m_staticEntityCount);
-			if (offset < m_toTheirs.size())
-			{
-				if (m_toTheirs[offset].version == entt::to_version(a_ourEntity))
-				{
-					return m_toTheirs[offset].mappedEntity;
-				}
-			}
-
-			return entt::null;
+			return tryGet(m_toTheirs, a_ourEntity);
 		}
 
-		void setStaticEntityCount(size_t a_staticEntityCount)
+		MirroredEntity createMirroredEntity(entt::registry& a_ourRegistry, entt::registry& a_theirRegistry)
 		{
-			m_staticEntityCount = static_cast<entt::entt_traits<entt::entity>::entity_type>(a_staticEntityCount);
+			auto const ourEntity = a_ourRegistry.create();
+			auto const theirEntity = a_theirRegistry.create(ourEntity);
+			mapEntities(ourEntity, theirEntity);
+			return { ourEntity, theirEntity };
 		}
 
 		void mapEntities(entt::entity a_ourEntity, entt::entity a_theirEntity)
 		{
-			VOB_AOE_CHECK_TERMINATE_SLOW(m_staticEntityCount <= entt::to_entity(a_ourEntity), "Attempting to map entities in static entities range.");
-			VOB_AOE_CHECK_TERMINATE_SLOW(m_staticEntityCount <= entt::to_entity(a_theirEntity), "Attempting to map entities in static entities range.");
-			
-			auto const ourOffset = static_cast<size_t>(entt::to_entity(a_theirEntity)) - static_cast<size_t>(m_staticEntityCount);
-			if (ourOffset >= m_toOurs.size())
-			{
-				m_toOurs.resize(ourOffset + 1);
-			}
-			m_toOurs[ourOffset].version = entt::to_version(a_theirEntity);
-			m_toOurs[ourOffset].mappedEntity = a_ourEntity;
-
-			auto const theirOffset = static_cast<size_t>(entt::to_entity(a_ourEntity)) - static_cast<size_t>(m_staticEntityCount);
-			if (theirOffset >= m_toTheirs.size())
-			{
-				m_toTheirs.resize(theirOffset + 1);
-			}
-			m_toTheirs[theirOffset].version = entt::to_version(a_ourEntity);
-			m_toTheirs[theirOffset].mappedEntity = a_theirEntity;
+			set(m_toOurs, a_theirEntity, a_ourEntity);
+			set(m_toTheirs, a_ourEntity, a_theirEntity);
 		}
 
 		void unMapEntities(entt::entity a_ourEntity)
 		{
-			auto const theirOffset = static_cast<size_t>(entt::to_entity(a_ourEntity)) - static_cast<size_t>(m_staticEntityCount);
-			auto const theirEntity = m_toTheirs[theirOffset].mappedEntity;
-			m_toTheirs[theirOffset].mappedEntity = entt::null;
-			auto const ourOffset = static_cast<size_t>(entt::to_entity(theirEntity)) - static_cast<size_t>(m_staticEntityCount);
-			m_toOurs[ourOffset].mappedEntity = entt::null;
+			auto const theirIndex = static_cast<size_t>(entt::to_entity(a_ourEntity));
+			auto const theirEntity = m_toTheirs[theirIndex].mappedEntity;
+			m_toTheirs[theirIndex].mappedEntity = entt::null;
+			m_toOurs[static_cast<size_t>(entt::to_entity(theirEntity))].mappedEntity = entt::null;
 		}
 
 	private:
@@ -95,7 +55,28 @@ namespace vob::aoeng
 			entt::entt_traits<entt::entity>::version_type version = 0;
 		};
 
-		entt::entt_traits<entt::entity>::entity_type m_staticEntityCount = 0;
+		static entt::entity tryGet(std::vector<EntityMapping> const& a_mappings, entt::entity a_entity)
+		{
+			auto const index = static_cast<size_t>(entt::to_entity(a_entity));
+			if (index < a_mappings.size() && a_mappings[index].version == entt::to_version(a_entity))
+			{
+				return a_mappings[index].mappedEntity;
+			}
+
+			return entt::null;
+		}
+
+		static void set(std::vector<EntityMapping>& a_mappings, entt::entity a_entity, entt::entity a_mappedEntity)
+		{
+			auto const index = static_cast<size_t>(entt::to_entity(a_entity));
+			if (index >= a_mappings.size())
+			{
+				a_mappings.resize(index + 1);
+			}
+			a_mappings[index].version = entt::to_version(a_entity);
+			a_mappings[index].mappedEntity = a_mappedEntity;
+		}
+
 		std::vector<EntityMapping> m_toOurs;
 		std::vector<EntityMapping> m_toTheirs;
 	};
