@@ -51,7 +51,7 @@ namespace vob::misvi
 		a_visitor.visit(rawPath);
 
 		auto& context = a_visitor.get_context();
-		context.getMultiDependencyCollector().collectDependencies<TData>(
+		context.getDependencyCollector().collectDependencies<TData>(
 			aoedt::FilesystemUtils::normalize(rawPath, context.getBasePath()), context.getDependencies());
 		return true;
 	}
@@ -65,7 +65,7 @@ namespace vob::misvi
 		a_visitor.visit(rawPath);
 
 		auto& context = a_visitor.get_context();
-		context.getMultiDependencyCollector().collectDependencies<TData>(
+		context.getDependencyCollector().collectDependencies<TData>(
 			aoedt::FilesystemUtils::normalize(rawPath, context.getBasePath()), context.getDependencies());
 		return true;
 	}

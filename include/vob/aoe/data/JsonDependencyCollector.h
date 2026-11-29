@@ -3,9 +3,9 @@
 #include "vob/aoe/debug/Check.h"
 
 #include <vob/aoe/data/DependencyCollectingVisitorContext.h>
+#include <vob/aoe/data/DependencyCollector.h>
 #include <vob/aoe/data/JsonAccept.h>
 #include <vob/aoe/data/JsonFileLoader.h>
-#include <vob/aoe/data/MultiDependencyCollector.h>
 
 #include <vob/misc/type/factory.h>
 #include <vob/misc/visitor/json_reader.h>
@@ -28,11 +28,11 @@ namespace vob::aoedt
 			misvi::pmr::applicator<
 				false, misvi::pmr::json_reader<DependencyCollectingVisitorContext>> const& a_applicator,
 			misty::pmr::factory const& a_factory,
-			MultiDependencyCollector const& a_multiDependencyCollector,
+			DependencyCollector const& a_dependencyCollector,
 			TDataFactory a_dataFactory = {})
 			: m_applicator{ a_applicator }
 			, m_factory{ a_factory }
-			, m_multiDependencyCollector{ a_multiDependencyCollector }
+			, m_dependencyCollector{ a_dependencyCollector }
 			, m_dataFactory{ std::move(a_dataFactory) }
 		{}
 
@@ -52,7 +52,7 @@ namespace vob::aoedt
 
 			TData data = m_dataFactory();
 			auto context = DependencyCollectingVisitorContext{
-				m_factory, m_multiDependencyCollector, o_dependencies, a_path };
+				m_factory, m_dependencyCollector, o_dependencies, a_path };
 			misvi::pmr::json_reader<DependencyCollectingVisitorContext> reader{ m_applicator, context };
 			reader.read(jsonValue, data);
 		}
@@ -61,7 +61,7 @@ namespace vob::aoedt
 		misvi::pmr::applicator<false, misvi::pmr::json_reader<DependencyCollectingVisitorContext>> const&
 			m_applicator;
 		misty::pmr::factory const& m_factory;
-		MultiDependencyCollector const& m_multiDependencyCollector;
+		DependencyCollector const& m_dependencyCollector;
 		TDataFactory m_dataFactory;
 	};
 }

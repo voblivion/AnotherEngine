@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vob/aoe/debug/Check.h>
+
 #include <filesystem>
 #include <functional>
 #include <set>
@@ -11,7 +13,7 @@
 namespace vob::aoedt
 {
 	template <typename TCollector>
-	concept DependencyCollector = requires(
+	concept TypeDependencyCollector = requires(
 		TCollector const& a_collector,
 		std::filesystem::path const& a_path,
 		std::set<std::pair<std::type_index, std::filesystem::path>>& o_dependencies)
@@ -19,11 +21,11 @@ namespace vob::aoedt
 		a_collector.collectDependencies(a_path, o_dependencies);
 	};
 
-	class MultiDependencyCollector
+	class DependencyCollector
 	{
 	public:
-		template <typename TData, DependencyCollector TCollector>
-		void registerDependencyCollector(TCollector const& a_collector)
+		template <typename TData, TypeDependencyCollector TCollector>
+		void registerCollector(TCollector const& a_collector)
 		{
 			m_collectors.try_emplace(
 				typeid(TData),
@@ -33,6 +35,12 @@ namespace vob::aoedt
 				{
 					a_collector.collectDependencies(a_path, o_dependencies);
 				});
+		}
+
+		template <typename TData>
+		void registerLeaf()
+		{
+			m_collectors.try_emplace(typeid(TData));
 		}
 
 		template <typename TData>
@@ -47,12 +55,19 @@ namespace vob::aoedt
 			}
 
 			auto const collectorIt = m_collectors.find(typeid(TData));
-			if (collectorIt == m_collectors.end())
+			if (!VOB_AOE_CHECK_LOG(
+					collectorIt != m_collectors.end(),
+					"No dependency collector or leaf registered for {}: {}.",
+					typeid(TData).name(),
+					path.generic_string()))
 			{
 				return;
 			}
 
-			collectorIt->second(path, o_dependencies);
+			if (collectorIt->second)
+			{
+				collectorIt->second(path, o_dependencies);
+			}
 		}
 
 	private:

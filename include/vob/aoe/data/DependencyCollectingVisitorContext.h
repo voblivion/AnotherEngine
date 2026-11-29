@@ -1,6 +1,6 @@
 #pragma once
 
-#include <vob/aoe/data/MultiDependencyCollector.h>
+#include <vob/aoe/data/DependencyCollector.h>
 
 #include <vob/misc/type/factory.h>
 #include <vob/misc/visitor/json_reader.h>
@@ -18,11 +18,11 @@ namespace vob::aoedt
 	public:
 		DependencyCollectingVisitorContext(
 			misty::pmr::factory const& a_factory,
-			MultiDependencyCollector const& a_multiDependencyCollector,
+			DependencyCollector const& a_dependencyCollector,
 			std::set<std::pair<std::type_index, std::filesystem::path>>& o_dependencies,
 			std::filesystem::path a_basePath)
 			: m_factory{ a_factory }
-			, m_multiDependencyCollector{ a_multiDependencyCollector }
+			, m_dependencyCollector{ a_dependencyCollector }
 			, m_dependencies{ o_dependencies }
 			, m_basePath{ std::move(a_basePath) }
 		{}
@@ -32,9 +32,9 @@ namespace vob::aoedt
 			return m_factory;
 		}
 
-		auto const& getMultiDependencyCollector() const
+		auto const& getDependencyCollector() const
 		{
-			return m_multiDependencyCollector;
+			return m_dependencyCollector;
 		}
 
 		auto& getDependencies()
@@ -49,7 +49,7 @@ namespace vob::aoedt
 
 	private:
 		misty::pmr::factory const& m_factory;
-		MultiDependencyCollector const& m_multiDependencyCollector;
+		DependencyCollector const& m_dependencyCollector;
 		std::set<std::pair<std::type_index, std::filesystem::path>>& m_dependencies;
 		std::filesystem::path m_basePath;
 	};
