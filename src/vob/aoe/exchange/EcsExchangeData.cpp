@@ -32,5 +32,6 @@ namespace vob::aoexc
 	{
 		std::lock_guard lock(m_mutex);
 		m_registries[m_readRegistryIndex].second = false;
+		m_eventPools[m_readEventPoolIndex].clear();
 	}
 }
