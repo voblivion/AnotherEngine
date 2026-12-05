@@ -632,7 +632,7 @@ namespace vob::aoegl
 				k_bindingTextureDebugSource, a_inspectorCtx.capturedTexture);
 
 			beginPass(a_gpuState, a_framebuffer, a_resolution, a_renderSceneCtx.resources.targetParamsUbo);
-			a_gpuState.useProgram<GpuStateChange::LikelyYes>(a_renderSceneCtx.resources.debugProgram);
+			a_gpuState.useProgram<GpuStateChange::LikelyYes>(a_renderSceneCtx.programs.debugProgram);
 
 			glBindVertexArray(a_renderSceneCtx.resources.postProcessVao);
 			glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -643,6 +643,12 @@ namespace vob::aoegl
 	{
 		auto& debugMeshCtx = m_debugMeshContext.get(a_wdap);
 		auto& renderSceneCtx = m_renderSceneCtx.get(a_wdap);
+		if (!renderSceneCtx.applied.has_value())
+		{
+			debugMeshCtx.clear();
+			return;
+		}
+
 		auto& renderProfilingCtx = m_renderProfilingCtx.get(a_wdap);
 		auto& debugRenderInspectorCtx = m_debugRenderInspectorCtx.get(a_wdap);
 		auto& debugProgramCtx = m_debugProgramContext.get(a_wdap);
@@ -674,7 +680,7 @@ namespace vob::aoegl
 
 		// 0 - Prepare Debug
 		auto& config = renderSceneCtx.config.get();
-		auto const& appliedConfig = renderSceneCtx.appliedConfig;
+		auto const& appliedConfig = renderSceneCtx.applied->config;
 		auto const isDebugUiDisplayed = m_debugUiCtx.get(a_wdap).isDisplayed;
 		if (isDebugUiDisplayed && ImGui::Begin("Render Debug"))
 		{
@@ -1086,7 +1092,7 @@ namespace vob::aoegl
 		// III - Cluster Lights
 		{
 			VOB_AOE_GPU_TIMER_SCOPE(renderProfilingCtx.gpuProfiler, "Light Clustering");
-			gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.lightClusteringProgram);
+			gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.lightClusteringProgram);
 			gpuState.bindUbo<GpuStateChange::SurelyYes>(k_bindingUboGlobal, renderSceneCtx.resources.globalParamsUbo);
 			gpuState.bindUbo<GpuStateChange::SurelyYes>(k_bindingUboView, renderSceneCtx.resources.viewParamsUbo);
 			gpuState.bindUbo<GpuStateChange::SurelyYes>(
@@ -1111,7 +1117,7 @@ namespace vob::aoegl
 		// III bis - Project Sky Irradiance
 		{
 			VOB_AOE_GPU_TIMER_SCOPE(renderProfilingCtx.gpuProfiler, "Sky Irradiance");
-			gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.skyIrradianceProgram);
+			gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.skyIrradianceProgram);
 			gpuState.bindUbo<GpuStateChange::SurelyNo>(k_bindingUboGlobal, renderSceneCtx.resources.globalParamsUbo);
 			gpuState.bindUbo<GpuStateChange::SurelyNo>(
 				k_bindingUboLighting, renderSceneCtx.resources.lightingParamsUbo);
@@ -1694,7 +1700,7 @@ namespace vob::aoegl
 
 			{
 				VOB_AOE_GPU_TIMER_SCOPE(renderProfilingCtx.gpuProfiler, "Linear Depth");
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.ssaoDepthProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.ssaoDepthProgram);
 				beginPass(
 					gpuState,
 					renderSceneCtx.resources.ssaoDepthTarget.framebuffer,
@@ -1708,7 +1714,7 @@ namespace vob::aoegl
 				VOB_AOE_GPU_TIMER_SCOPE(renderProfilingCtx.gpuProfiler, "Horizon Search");
 				gpuState.bindTexture<GpuStateChange::SurelyYes>(
 					k_bindingTextureSsaoLinearDepth, renderSceneCtx.resources.ssaoLinearDepthTexture);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.ssaoProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.ssaoProgram);
 				beginPass(
 					gpuState,
 					renderSceneCtx.resources.ssaoRawTarget.framebuffer,
@@ -1721,7 +1727,7 @@ namespace vob::aoegl
 				VOB_AOE_GPU_TIMER_SCOPE(renderProfilingCtx.gpuProfiler, "Blur");
 				gpuState.bindTexture<GpuStateChange::SurelyYes>(
 					k_bindingTextureSsaoRawOcclusion, renderSceneCtx.resources.ssaoRawOcclusionTexture);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.ssaoBlurProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.ssaoBlurProgram);
 				beginPass(
 					gpuState,
 					renderSceneCtx.resources.ssaoTarget.framebuffer,
@@ -1823,7 +1829,7 @@ namespace vob::aoegl
 				gpuState.enableColorWrite<GpuStateChange::SurelyNo>();
 				gpuState.disableBlend<GpuStateChange::SurelyNo>();
 				gpuState.disableFaceCulling<GpuStateChange::LikelyYes>();
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.hiZReduceProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.hiZReduceProgram);
 				glBindVertexArray(renderSceneCtx.resources.postProcessVao);
 
 				for (int32_t mipIndex = 0; mipIndex < mistd::isize(renderSceneCtx.resources.hiZMipTargets); ++mipIndex)
@@ -1906,7 +1912,7 @@ namespace vob::aoegl
 					renderSceneCtx.resources.ssrRawTarget.framebuffer,
 					renderSceneCtx.resources.ssrRawTarget.resolution,
 					renderSceneCtx.resources.targetParamsUbo);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.ssrProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.ssrProgram);
 				glBindVertexArray(renderSceneCtx.resources.postProcessVao);
 				glDrawArrays(GL_TRIANGLES, 0, 3);
 			}
@@ -1920,7 +1926,7 @@ namespace vob::aoegl
 			{
 				VOB_AOE_GPU_TIMER_SCOPE(renderProfilingCtx.gpuProfiler, "Filter");
 				glBindVertexArray(renderSceneCtx.resources.postProcessVao);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.ssrPrefilterProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.ssrPrefilterProgram);
 				gpuState.bindTexture<GpuStateChange::SurelyYes>(
 					k_bindingTextureSsrFilterSource, renderSceneCtx.resources.ssrRawColorTexture);
 				gpuState.bindTexture<GpuStateChange::LikelyYes>(
@@ -1934,7 +1940,7 @@ namespace vob::aoegl
 					renderSceneCtx.resources.targetParamsUbo);
 				glDrawArrays(GL_TRIANGLES, 0, 3);
 
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.ssrDownsampleProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.ssrDownsampleProgram);
 				gpuState.bindTexture<GpuStateChange::SurelyYes>(
 					k_bindingTextureSsrFilterSource, renderSceneCtx.resources.ssrColorTexture);
 				for (int32_t mipIndex = 1; mipIndex < mistd::isize(renderSceneCtx.resources.ssrMipTargets); ++mipIndex)
@@ -1989,7 +1995,7 @@ namespace vob::aoegl
 				renderSceneCtx.resources.finalTarget.framebuffer,
 				renderSceneCtx.resources.finalTarget.resolution,
 				renderSceneCtx.resources.targetParamsUbo);
-			gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.opaqueCompositionProgram);
+			gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.opaqueCompositionProgram);
 
 			glBindVertexArray(renderSceneCtx.resources.postProcessVao);
 			glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -2013,12 +2019,12 @@ namespace vob::aoegl
 		}
 
 		// XII - Sky Box
-		if (renderSceneCtx.resources.skyBoxProgram != k_invalidId)
+		if (renderSceneCtx.programs.skyBoxProgram != k_invalidId)
 		{
 			VOB_AOE_GPU_TIMER_SCOPE(renderProfilingCtx.gpuProfiler, "Sky Box");
 			gpuState.enableDepthTest<GpuStateChange::SurelyNo>();
 			gpuState.setDepthFunc<GpuStateChange::SurelyYes>(GpuDepthFunc::Equal);
-			gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.skyBoxProgram);
+			gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.skyBoxProgram);
 			// TODO: ubo?
 			glBindVertexArray(renderSceneCtx.resources.postProcessVao);
 			glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -2041,7 +2047,7 @@ namespace vob::aoegl
 				VOB_AOE_GPU_TIMER_SCOPE(renderProfilingCtx.gpuProfiler, "Downsample");
 				gpuState.disableBlend<GpuStateChange::SurelyYes>();
 				gpuState.bindUbo<GpuStateChange::SurelyYes>(k_bindingUboBloom, renderSceneCtx.resources.bloomParamsUbo);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.bloomDownsampleProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.bloomDownsampleProgram);
 				glBindVertexArray(renderSceneCtx.resources.postProcessVao);
 
 				auto const& firstMip = renderSceneCtx.resources.bloomMips[0];
@@ -2088,7 +2094,7 @@ namespace vob::aoegl
 				gpuState.enableBlend<GpuStateChange::SurelyYes>();
 				glBlendFunc(GL_ONE, GL_ONE);
 				gpuState.bindUbo<GpuStateChange::LikelyNo>(k_bindingUboBloom, renderSceneCtx.resources.bloomParamsUbo);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.bloomUpsampleProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.bloomUpsampleProgram);
 				glBindVertexArray(renderSceneCtx.resources.postProcessVao);
 
 				for (int32_t mipIndex = mistd::isize(renderSceneCtx.resources.bloomMips) - 2; mipIndex >= 0; --mipIndex)
@@ -2127,7 +2133,7 @@ namespace vob::aoegl
 					renderSceneCtx.resources.bloomCombinedTarget.framebuffer,
 					renderSceneCtx.resources.bloomCombinedTarget.resolution,
 					renderSceneCtx.resources.targetParamsUbo);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.bloomCombineProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.bloomCombineProgram);
 				glDrawArrays(GL_TRIANGLES, 0, 3);
 
 				debugInspectRenderOutput(
@@ -2160,7 +2166,7 @@ namespace vob::aoegl
 					renderSceneCtx.resources.postProcessTargets[0].target.framebuffer,
 					renderSceneCtx.resources.postProcessTargets[0].target.resolution,
 					renderSceneCtx.resources.targetParamsUbo);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.tonemapProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.tonemapProgram);
 				glDrawArrays(GL_TRIANGLES, 0, 3);
 
 				debugInspectRenderOutput(
@@ -2180,7 +2186,7 @@ namespace vob::aoegl
 					renderSceneCtx.resources.postProcessTargets[1].target.framebuffer,
 					renderSceneCtx.resources.postProcessTargets[1].target.resolution,
 					renderSceneCtx.resources.targetParamsUbo);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.aaProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.aaProgram);
 				glDrawArrays(GL_TRIANGLES, 0, 3);
 
 				debugInspectRenderOutput(
@@ -2201,7 +2207,7 @@ namespace vob::aoegl
 					window.getDefaultFramebufferId(),
 					window.getSize(),
 					renderSceneCtx.resources.targetParamsUbo);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.presentProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.presentProgram);
 				glDrawArrays(GL_TRIANGLES, 0, 3);
 			}
 
@@ -2210,7 +2216,7 @@ namespace vob::aoegl
 			{
 				VOB_AOE_GPU_TIMER_SCOPE(renderProfilingCtx.gpuProfiler, "Debug Geometry");
 				gpuState.disableDepthTest<GpuStateChange::SurelyNo>();
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.debugGeometryProgram);
+				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.programs.debugGeometryProgram);
 				glLineWidth(2);
 
 				glBindVertexArray(renderSceneCtx.resources.debugGeometryVao);
@@ -2236,18 +2242,6 @@ namespace vob::aoegl
 					GL_STREAM_DRAW);
 
 				glDrawElements(GL_LINES, 2 * mistd::isize(debugMeshCtx.lines), GL_UNSIGNED_INT, nullptr);
-			}
-
-			// Hud
-			{
-				VOB_AOE_GPU_TIMER_SCOPE(renderProfilingCtx.gpuProfiler, "Hud");
-				gpuState.enableBlend<GpuStateChange::SurelyYes>();
-				glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-				gpuState.bindUbo<GpuStateChange::LikelyNo>(
-					k_bindingUboPostProcess, renderSceneCtx.resources.hudParamsUbo);
-				gpuState.useProgram<GpuStateChange::SurelyYes>(renderSceneCtx.resources.hudProgram);
-				glDrawArrays(GL_TRIANGLES, 0, 3);
-				gpuState.disableBlend<GpuStateChange::SurelyYes>();
 			}
 		}
 

@@ -163,101 +163,6 @@ namespace vob::aoegl
 			glNamedBufferSubData(o_resources.tonemapParamsUbo, 0, sizeof(tonemapParams), &tonemapParams);
 		}
 
-		void createInvariantResources(
-			CoreShaderSources const& a_coreShaderSources,
-			std::string_view a_skyPartialSource,
-			GpuDeleteQueue& a_deleteQueue,
-			GpuRenderSceneResources& o_resources)
-		{
-			o_resources.globalParamsUbo =
-				createBuffer(sizeof(UniformGlobalParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-			o_resources.viewParamsUbo =
-				createBuffer(sizeof(UniformViewParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-			o_resources.targetParamsUbo =
-				createBuffer(sizeof(UniformTargetParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-			o_resources.lightViewParamsUbo =
-				createBuffer(sizeof(UniformViewParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-			o_resources.lightingParamsUbo =
-				createBuffer(sizeof(UniformLightingParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-			o_resources.shadowParamsUbo =
-				createBuffer(sizeof(UniformShadowParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-
-			o_resources.ssaoParamsUbo =
-				createBuffer(sizeof(UniformSsaoParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-			o_resources.ssrParamsUbo =
-				createBuffer(sizeof(UniformSsrParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-			o_resources.bloomParamsUbo =
-				createBuffer(sizeof(UniformBloomParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-			o_resources.tonemapParamsUbo =
-				createBuffer(sizeof(UniformTonemapParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-
-			o_resources.debugParamsUbo =
-				createBuffer(sizeof(UniformDebugParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
-
-			o_resources.skyIrradianceSsbo =
-				createBuffer(k_skyIrradianceCoefficientCount * sizeof(glm::vec4), nullptr, 0, a_deleteQueue);
-
-			o_resources.lightClusteringProgram =
-				GpuProgram{a_deleteQueue, createLightClusteringProgram(a_coreShaderSources)};
-			o_resources.ssaoDepthProgram = GpuProgram{a_deleteQueue, createSsaoDepthProgram(a_coreShaderSources)};
-			o_resources.ssaoProgram = GpuProgram{a_deleteQueue, createSsaoProgram(a_coreShaderSources)};
-			o_resources.ssaoBlurProgram = GpuProgram{a_deleteQueue, createSsaoBlurProgram(a_coreShaderSources)};
-			o_resources.ssrProgram =
-				GpuProgram{a_deleteQueue, createSsrProgram(a_coreShaderSources, a_skyPartialSource)};
-			o_resources.hiZReduceProgram = GpuProgram{a_deleteQueue, createHiZReduceProgram(a_coreShaderSources)};
-			o_resources.ssrPrefilterProgram =
-				GpuProgram{a_deleteQueue, createSsrPrefilterProgram(a_coreShaderSources)};
-			o_resources.ssrDownsampleProgram =
-				GpuProgram{a_deleteQueue, createSsrDownsampleProgram(a_coreShaderSources)};
-			o_resources.opaqueCompositionProgram =
-				GpuProgram{a_deleteQueue, createOpaqueCompositionProgram(a_coreShaderSources)};
-			o_resources.skyBoxProgram =
-				GpuProgram{a_deleteQueue, createSkyProgram(a_coreShaderSources, a_skyPartialSource)};
-			o_resources.skyIrradianceProgram =
-				GpuProgram{a_deleteQueue, createSkyIrradianceProgram(a_coreShaderSources, a_skyPartialSource)};
-			o_resources.debugProgram = GpuProgram{a_deleteQueue, createDebugProgram(a_coreShaderSources)};
-			o_resources.debugGeometryProgram =
-				GpuProgram{a_deleteQueue, createDebugGeometryProgram(a_coreShaderSources)};
-			o_resources.bloomDownsampleProgram = GpuProgram{
-				a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.bloomDownsample->source)};
-			o_resources.bloomUpsampleProgram = GpuProgram{
-				a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.bloomUpsample->source)};
-			o_resources.bloomCombineProgram = GpuProgram{
-				a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.bloomCombine->source)};
-			o_resources.tonemapProgram = GpuProgram{
-				a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.tonemap->source)};
-			o_resources.aaProgram = GpuProgram{
-				a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.fxaa->source)};
-			o_resources.presentProgram = GpuProgram{
-				a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.present->source)};
-
-			o_resources.postProcessVao = createVertexArray(a_deleteQueue);
-
-			o_resources.debugGeometryVao = createVertexArray(a_deleteQueue);
-			glBindVertexArray(o_resources.debugGeometryVao);
-			glEnableVertexAttribArray(0);
-			glEnableVertexAttribArray(1);
-
-			glEnableVertexAttribArray(0);
-			glVertexAttribFormat(0, 3, GL_FLOAT, GL_FALSE, 0);
-			glVertexAttribBinding(0, 0);
-
-			glEnableVertexAttribArray(1);
-			glVertexAttribFormat(1, 4, GL_FLOAT, GL_FALSE, 0);
-			glVertexAttribBinding(1, 1);
-
-			GraphicId debugGeometryVbo;
-			glCreateBuffers(1, &debugGeometryVbo);
-			o_resources.debugGeometryVbo = GpuBuffer{a_deleteQueue, debugGeometryVbo};
-			glBindVertexBuffer(0, debugGeometryVbo, offsetof(WorldDebugVertex, position), sizeof(WorldDebugVertex));
-			glBindVertexBuffer(1, debugGeometryVbo, offsetof(WorldDebugVertex, color), sizeof(WorldDebugVertex));
-
-			GraphicId debugGeometryEbo;
-			glCreateBuffers(1, &debugGeometryEbo);
-			o_resources.debugGeometryEbo = GpuBuffer{a_deleteQueue, debugGeometryEbo};
-			glVertexArrayElementBuffer(o_resources.debugGeometryVao, debugGeometryEbo);
-		}
-
 		void createSunShadowResources(
 			RenderSceneConfig::Shadow const& a_config,
 			GpuDeleteQueue& a_deleteQueue,
@@ -651,18 +556,104 @@ namespace vob::aoegl
 		}
 	}
 
+	GpuRenderScenePrograms createGpuRenderScenePrograms(
+		CoreShaderSources const& a_coreShaderSources,
+		std::string_view a_skyPartialSource,
+		GpuDeleteQueue& a_deleteQueue)
+	{
+		auto programs = GpuRenderScenePrograms{};
+		programs.lightClusteringProgram = GpuProgram{a_deleteQueue, createLightClusteringProgram(a_coreShaderSources)};
+		programs.ssaoDepthProgram = GpuProgram{a_deleteQueue, createSsaoDepthProgram(a_coreShaderSources)};
+		programs.ssaoProgram = GpuProgram{a_deleteQueue, createSsaoProgram(a_coreShaderSources)};
+		programs.ssaoBlurProgram = GpuProgram{a_deleteQueue, createSsaoBlurProgram(a_coreShaderSources)};
+		programs.ssrProgram = GpuProgram{a_deleteQueue, createSsrProgram(a_coreShaderSources, a_skyPartialSource)};
+		programs.hiZReduceProgram = GpuProgram{a_deleteQueue, createHiZReduceProgram(a_coreShaderSources)};
+		programs.ssrPrefilterProgram = GpuProgram{a_deleteQueue, createSsrPrefilterProgram(a_coreShaderSources)};
+		programs.ssrDownsampleProgram = GpuProgram{a_deleteQueue, createSsrDownsampleProgram(a_coreShaderSources)};
+		programs.opaqueCompositionProgram =
+			GpuProgram{a_deleteQueue, createOpaqueCompositionProgram(a_coreShaderSources)};
+		programs.skyBoxProgram = GpuProgram{a_deleteQueue, createSkyProgram(a_coreShaderSources, a_skyPartialSource)};
+		programs.skyIrradianceProgram =
+			GpuProgram{a_deleteQueue, createSkyIrradianceProgram(a_coreShaderSources, a_skyPartialSource)};
+		programs.debugProgram = GpuProgram{a_deleteQueue, createDebugProgram(a_coreShaderSources)};
+		programs.debugGeometryProgram = GpuProgram{a_deleteQueue, createDebugGeometryProgram(a_coreShaderSources)};
+		programs.bloomDownsampleProgram = GpuProgram{
+			a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.bloomDownsample->source)};
+		programs.bloomUpsampleProgram = GpuProgram{
+			a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.bloomUpsample->source)};
+		programs.bloomCombineProgram = GpuProgram{
+			a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.bloomCombine->source)};
+		programs.tonemapProgram =
+			GpuProgram{a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.tonemap->source)};
+		programs.aaProgram =
+			GpuProgram{a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.fxaa->source)};
+		programs.presentProgram =
+			GpuProgram{a_deleteQueue, createQuadProgram(a_coreShaderSources, a_coreShaderSources.present->source)};
+		return programs;
+	}
+
 	GpuRenderSceneResources createGpuRenderSceneResources(
 		RenderSceneConfig const& a_config,
 		glm::ivec2 const a_windowSize,
-		CoreShaderSources const& a_coreShaderSources,
-		std::string_view a_skyPartialSource,
 		GpuDeleteQueue& a_deleteQueue)
 	{
 		auto resources = GpuRenderSceneResources{};
 
 		auto const shadingResolution = computeScaledResolution(a_windowSize, a_config.renderScale);
 
-		createInvariantResources(a_coreShaderSources, a_skyPartialSource, a_deleteQueue, resources);
+		resources.globalParamsUbo =
+			createBuffer(sizeof(UniformGlobalParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+		resources.viewParamsUbo =
+			createBuffer(sizeof(UniformViewParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+		resources.targetParamsUbo =
+			createBuffer(sizeof(UniformTargetParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+		resources.lightViewParamsUbo =
+			createBuffer(sizeof(UniformViewParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+		resources.lightingParamsUbo =
+			createBuffer(sizeof(UniformLightingParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+		resources.shadowParamsUbo =
+			createBuffer(sizeof(UniformShadowParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+
+		resources.ssaoParamsUbo =
+			createBuffer(sizeof(UniformSsaoParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+		resources.ssrParamsUbo = createBuffer(sizeof(UniformSsrParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+		resources.bloomParamsUbo =
+			createBuffer(sizeof(UniformBloomParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+		resources.tonemapParamsUbo =
+			createBuffer(sizeof(UniformTonemapParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+
+		resources.debugParamsUbo =
+			createBuffer(sizeof(UniformDebugParams), nullptr, GL_DYNAMIC_STORAGE_BIT, a_deleteQueue);
+
+		resources.skyIrradianceSsbo =
+			createBuffer(k_skyIrradianceCoefficientCount * sizeof(glm::vec4), nullptr, 0, a_deleteQueue);
+
+		resources.postProcessVao = createVertexArray(a_deleteQueue);
+
+		resources.debugGeometryVao = createVertexArray(a_deleteQueue);
+		glBindVertexArray(resources.debugGeometryVao);
+		glEnableVertexAttribArray(0);
+		glEnableVertexAttribArray(1);
+
+		glEnableVertexAttribArray(0);
+		glVertexAttribFormat(0, 3, GL_FLOAT, GL_FALSE, 0);
+		glVertexAttribBinding(0, 0);
+
+		glEnableVertexAttribArray(1);
+		glVertexAttribFormat(1, 4, GL_FLOAT, GL_FALSE, 0);
+		glVertexAttribBinding(1, 1);
+
+		GraphicId debugGeometryVbo;
+		glCreateBuffers(1, &debugGeometryVbo);
+		resources.debugGeometryVbo = GpuBuffer{a_deleteQueue, debugGeometryVbo};
+		glBindVertexBuffer(0, debugGeometryVbo, offsetof(WorldDebugVertex, position), sizeof(WorldDebugVertex));
+		glBindVertexBuffer(1, debugGeometryVbo, offsetof(WorldDebugVertex, color), sizeof(WorldDebugVertex));
+
+		GraphicId debugGeometryEbo;
+		glCreateBuffers(1, &debugGeometryEbo);
+		resources.debugGeometryEbo = GpuBuffer{a_deleteQueue, debugGeometryEbo};
+		glVertexArrayElementBuffer(resources.debugGeometryVao, debugGeometryEbo);
+
 		updateSsaoParamsUbo(a_config.ssao, resources);
 		updateSsrParamsUbo(a_config.ssr, resources);
 		updateTonemapParamsUbo(a_config.tonemap, resources);

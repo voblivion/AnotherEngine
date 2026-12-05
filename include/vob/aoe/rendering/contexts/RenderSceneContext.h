@@ -2,6 +2,7 @@
 
 #include "vob/aoe/rendering/GraphicTypes.h"
 #include "vob/aoe/rendering/RenderSceneConfig.h"
+#include "vob/aoe/rendering/resources/GpuRenderScenePrograms.h"
 #include "vob/aoe/rendering/resources/GpuRenderSceneResources.h"
 #include "vob/aoe/rendering/shaders/defines.h"
 
@@ -15,6 +16,7 @@
 
 #include <chrono>
 #include <functional>
+#include <optional>
 
 
 namespace vob::aoegl
@@ -22,8 +24,12 @@ namespace vob::aoegl
 	struct RenderSceneContext
 	{
 		std::reference_wrapper<RenderSceneConfig> config;
-		RenderSceneConfig appliedConfig;
-		glm::ivec2 appliedWindowSize = glm::ivec2{ 0 };
+		struct Applied
+		{
+			RenderSceneConfig config;
+			glm::ivec2 windowSize;
+		};
+		std::optional<Applied> applied;
 
 		glm::vec3 sunDir = glm::normalize(glm::vec3{ 0.7f, 0.15f, -1.0f });
 		struct SpotLightShadowFade
@@ -33,6 +39,7 @@ namespace vob::aoegl
 		};
 		mistd::bounded_vector<SpotLightShadowFade, k_spotLightShadowMapsCapacity> spotLightShadowFades;
 
+		GpuRenderScenePrograms programs;
 		GpuRenderSceneResources resources;
 	};
 }

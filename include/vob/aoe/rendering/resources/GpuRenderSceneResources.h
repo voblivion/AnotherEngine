@@ -29,7 +29,6 @@ namespace vob::aoegl
 		GpuBuffer ssrParamsUbo;
 		GpuBuffer bloomParamsUbo;
 		GpuBuffer tonemapParamsUbo;
-		GpuBuffer hudParamsUbo;
 		GpuBuffer debugParamsUbo;
 
 		GpuBuffer lightsSsbo;
@@ -95,26 +94,5 @@ namespace vob::aoegl
 		GpuVertexArray debugGeometryVao;
 		GpuBuffer debugGeometryVbo;
 		GpuBuffer debugGeometryEbo;
-
-		GpuProgram lightClusteringProgram;
-		GpuProgram ssaoDepthProgram;
-		GpuProgram ssaoProgram;
-		GpuProgram ssaoBlurProgram;
-		GpuProgram ssrProgram;
-		GpuProgram hiZReduceProgram;
-		GpuProgram ssrPrefilterProgram;
-		GpuProgram ssrDownsampleProgram;
-		GpuProgram opaqueCompositionProgram;
-		GpuProgram skyBoxProgram;
-		GpuProgram skyIrradianceProgram;
-		GpuProgram bloomDownsampleProgram;
-		GpuProgram bloomUpsampleProgram;
-		GpuProgram bloomCombineProgram;
-		GpuProgram tonemapProgram;
-		GpuProgram aaProgram;
-		GpuProgram presentProgram;
-		GpuProgram hudProgram;
-		GpuProgram debugProgram;
-		GpuProgram debugGeometryProgram;
 	};
 }

@@ -22,15 +22,22 @@ namespace vob::aoegl
 
 		auto& renderSceneCtx = m_renderSceneCtx.get(a_wdap);
 		auto const& config = renderSceneCtx.config.get();
-		updateGpuRenderSceneResources(
-			renderSceneCtx.appliedConfig,
-			renderSceneCtx.appliedWindowSize,
-			config,
-			windowSize,
-			m_gpuDeleteQueueCtx.get(a_wdap).deleteQueue.get(),
-			renderSceneCtx.resources);
+		auto& deleteQueue = m_gpuDeleteQueueCtx.get(a_wdap).deleteQueue.get();
+		if (!renderSceneCtx.applied.has_value())
+		{
+			renderSceneCtx.resources = createGpuRenderSceneResources(config, windowSize, deleteQueue);
+		}
+		else
+		{
+			updateGpuRenderSceneResources(
+				renderSceneCtx.applied->config,
+				renderSceneCtx.applied->windowSize,
+				config,
+				windowSize,
+				deleteQueue,
+				renderSceneCtx.resources);
+		}
 
-		renderSceneCtx.appliedConfig = config;
-		renderSceneCtx.appliedWindowSize = windowSize;
+		renderSceneCtx.applied = RenderSceneContext::Applied{ config, windowSize };
 	}
 }
