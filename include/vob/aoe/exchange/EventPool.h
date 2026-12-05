@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <ranges>
 #include <span>
 #include <typeindex>
 #include <unordered_map>
@@ -88,7 +89,7 @@ namespace vob::aoexc
 			void merge(AEventList& a_eventList) override
 			{
 				auto& newEvents = static_cast<EventList<TEvent>&>(a_eventList).m_events;
-				m_events.insert_range(m_events.end(), newEvents);
+				m_events.insert_range(m_events.end(), newEvents | std::views::as_rvalue);
 				newEvents.clear();
 			}
 
