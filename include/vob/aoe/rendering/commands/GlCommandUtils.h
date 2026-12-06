@@ -13,13 +13,14 @@ namespace vob::aoegl
 	enum class GlCommandStatus
 	{
 		Done,
-		Pending
+		InProgress,
+		Waiting
 	};
 
 	GlCommandStatus executeGlCommand(
 		GlCommand const& a_command,
 		GpuInfo const& a_gpuInfo,
 		std::span<GraphicId const> a_results,
-		int32_t& io_step,
-		GraphicId& io_result);
+		int32_t& o_step,
+		GraphicId& o_result);
 }
