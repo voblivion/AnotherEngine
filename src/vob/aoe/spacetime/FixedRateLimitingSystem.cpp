@@ -1,9 +1,8 @@
 #include <vob/aoe/spacetime/FixedRateLimitingSystem.h>
 
-#include <tracy/Tracy.hpp>
+#include <vob/aoe/spacetime/TimeUtils.h>
 
-#include <chrono>
-#include <thread>
+#include <tracy/Tracy.hpp>
 
 
 namespace vob::aoest
@@ -16,18 +15,6 @@ namespace vob::aoest
 	void FixedRateLimitingSystem::execute(aoeng::EcsWorldDataAccessProvider const& a_wdap) const
 	{
 		auto& fixedRateTimeContext = m_fixedRateTimeContext.get(a_wdap);
-		auto const nextFixedRateTickStartTime = fixedRateTimeContext.tickStartTime + fixedRateTimeContext.tickDuration;
-
-		auto currentTime = std::chrono::high_resolution_clock::now();
-		if (currentTime + std::chrono::milliseconds(1) < nextFixedRateTickStartTime)
-		{
-			std::this_thread::sleep_for(nextFixedRateTickStartTime - currentTime - std::chrono::milliseconds(1));
-		}
-
-		while (currentTime < nextFixedRateTickStartTime)
-		{
-			std::this_thread::yield();
-			currentTime = std::chrono::high_resolution_clock::now();
-		}
+		sleepUntil(fixedRateTimeContext.tickStartTime + fixedRateTimeContext.tickDuration);
 	}
 }
