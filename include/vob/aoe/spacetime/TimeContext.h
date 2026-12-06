@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <optional>
 
 
 namespace vob::aoest
@@ -9,7 +10,7 @@ namespace vob::aoest
 	{
 		// Runtime
 		std::chrono::time_point<std::chrono::high_resolution_clock> worldStartTime = std::chrono::high_resolution_clock::now();
-		std::chrono::time_point<std::chrono::high_resolution_clock> tickStartTime = std::chrono::high_resolution_clock::now();
-		std::chrono::nanoseconds elapsedTime;
+		std::optional<std::chrono::time_point<std::chrono::high_resolution_clock>> tickStartTime;
+		std::chrono::nanoseconds elapsedTime{ 0 };
 	};
 }

@@ -15,7 +15,9 @@ namespace vob::aoest
 		auto& timeContext = m_timeContext.get(a_wdap);
 		auto const currentTime = std::chrono::high_resolution_clock::now();
 
-		timeContext.elapsedTime = currentTime - timeContext.tickStartTime;
+		timeContext.elapsedTime = timeContext.tickStartTime.has_value()
+			? currentTime - *timeContext.tickStartTime
+			: std::chrono::nanoseconds{ 0 };
 		timeContext.tickStartTime = currentTime;
 	}
 }

@@ -16,6 +16,6 @@ namespace vob::aoest
 		auto const& timeCtx = m_timeContext.get(a_wdap);
 		auto& debugFrameTimeCtx = m_debugFrameTimeContext.get(a_wdap);
 
-		debugFrameTimeCtx.frameTime = std::chrono::high_resolution_clock::now() - timeCtx.tickStartTime;
+		debugFrameTimeCtx.frameTime = std::chrono::high_resolution_clock::now() - *timeCtx.tickStartTime;
 	}
 }

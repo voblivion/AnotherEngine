@@ -23,7 +23,7 @@ namespace vob::aoest
 		for (auto [entity, positionCmp, rotationCmp, interpolatedPositionCmp, interpolatedRotationCmp, interpolatedTime]
 			: m_transformEntities.get(a_wdap).each())
 		{
-			auto const currentTime = timeContext.tickStartTime - interpolationContext.offset;
+			auto const currentTime = *timeContext.tickStartTime - interpolationContext.offset;
 			auto sourceOffset = 0;
 			while (sourceOffset + 1 < interpolatedTime.times.size()
 				&& interpolatedTime.times[(interpolatedTime.endIndex + sourceOffset + 1) % interpolatedTime.times.size()] < currentTime)
