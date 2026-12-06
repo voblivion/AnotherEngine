@@ -12,7 +12,8 @@ namespace vob::aoegl
 	{
 		m_gpuInfoCtx.init(a_wdar);
 		m_glCommandExecutionBudgetCtx.init(a_wdar);
-		m_glCommandQueueCtx.init(a_wdar);
+		m_glCommandPostingCtx.init(a_wdar);
+		m_glCommandResultsCtx.init(a_wdar);
 		m_glCommandExecutionStateCtx.init(a_wdar);
 	}
 
@@ -21,19 +22,18 @@ namespace vob::aoegl
 		auto const deadline =
 			std::chrono::high_resolution_clock::now() + m_glCommandExecutionBudgetCtx.get(a_wdap).budget;
 		auto const& gpuInfo = m_gpuInfoCtx.get(a_wdap).gpuInfo.get();
-		auto& glCommandQueueCtx = m_glCommandQueueCtx.get(a_wdap);
+		auto& glCommandPostingCtx = m_glCommandPostingCtx.get(a_wdap);
+		auto& glCommandResultsCtx = m_glCommandResultsCtx.get(a_wdap);
 		auto& glCommandExecutionStateCtx = m_glCommandExecutionStateCtx.get(a_wdap);
 
-		glCommandQueueCtx.newResults.clear();
-
 		auto hasExecutedStep = false;
-		while (!glCommandQueueCtx.commands.empty()
+		while (!glCommandPostingCtx.commands.empty()
 			&& (!hasExecutedStep || std::chrono::high_resolution_clock::now() < deadline))
 		{
 			auto const status = executeGlCommand(
-				glCommandQueueCtx.commands.front(),
+				glCommandPostingCtx.commands.front(),
 				gpuInfo,
-				glCommandQueueCtx.results,
+				glCommandResultsCtx.results,
 				glCommandExecutionStateCtx.frontStep,
 				glCommandExecutionStateCtx.frontResult);
 			hasExecutedStep = true;
@@ -45,9 +45,8 @@ namespace vob::aoegl
 
 			if (status == GlCommandStatus::Done)
 			{
-				glCommandQueueCtx.results.push_back(glCommandExecutionStateCtx.frontResult);
-				glCommandQueueCtx.newResults.push_back(glCommandExecutionStateCtx.frontResult);
-				glCommandQueueCtx.commands.pop_front();
+				glCommandResultsCtx.results.push_back(glCommandExecutionStateCtx.frontResult);
+				glCommandPostingCtx.commands.pop_front();
 				glCommandExecutionStateCtx.frontStep = 0;
 				glCommandExecutionStateCtx.frontResult = k_invalidId;
 			}
