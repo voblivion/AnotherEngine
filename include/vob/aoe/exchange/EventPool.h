@@ -40,6 +40,18 @@ namespace vob::aoexc
 			return static_cast<EventList<TEvent> const&>(*eventListIt->second).m_events;
 		}
 
+		template <typename TEvent>
+		std::span<TEvent> consumeEvents()
+		{
+			auto const eventListIt = m_eventLists.find(typeid(TEvent));
+			if (eventListIt == m_eventLists.end())
+			{
+				return {};
+			}
+
+			return static_cast<EventList<TEvent>&>(*eventListIt->second).m_events;
+		}
+
 		void clear()
 		{
 			for (auto& eventListEntry : m_eventLists)

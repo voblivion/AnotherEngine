@@ -16,7 +16,7 @@ namespace vob::aoexc
 		m_eventPools[1 - m_readEventPoolIndex].merge(a_eventPool);
 	}
 
-	std::optional<std::pair<entt::registry const*, EventPool const*>> EcsExchangeData::tryBeginLoad()
+	std::optional<std::pair<entt::registry const*, EventPool*>> EcsExchangeData::tryBeginLoad()
 	{
 		std::lock_guard lock(m_mutex);
 		if (!m_registries[m_freeRegistryIndex].second)

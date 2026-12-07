@@ -18,7 +18,7 @@ namespace vob::aoexc
 		entt::registry& beginStore();
 		void endStore(EventPool& a_eventPool);
 
-		std::optional<std::pair<entt::registry const*, EventPool const*>> tryBeginLoad();
+		std::optional<std::pair<entt::registry const*, EventPool*>> tryBeginLoad();
 		void endLoad();
 
 	private:

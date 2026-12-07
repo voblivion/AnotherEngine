@@ -18,7 +18,7 @@ namespace vob::aoegl
 		void execute(
 			aoeng::EcsWorldDataAccessProvider const& a_wdap,
 			entt::registry const& a_excRegistry,
-			aoexc::EventPool const& a_excEvents) const;
+			aoexc::EventPool& a_excEvents) const;
 
 	  private:
 		aoeng::EcsWorldContextRef<GlCommandPostingContext> m_glCommandPostingCtx;

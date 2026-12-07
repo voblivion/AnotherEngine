@@ -30,7 +30,7 @@ namespace vob::aoexc
 			}
 
 			auto const& excRegistry = *excData->first;
-			auto const& excEvents = *excData->second;
+			auto& excEvents = *excData->second;
 			(std::get<TParts>(m_parts).execute(a_wdap, excRegistry, excEvents), ...);
 			data.endLoad();
 		}
