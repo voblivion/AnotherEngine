@@ -168,12 +168,12 @@ namespace vob::aoegl
 			GraphicId& o_result)
 		{
 			auto shaders = std::vector<GraphicId>{};
-			shaders.reserve(a_command.stages.size());
-			for (auto const& stage : a_command.stages)
+			shaders.reserve(a_command.createInfo.stages.size());
+			for (auto const& stage : a_command.createInfo.stages)
 			{
 				auto const shader = glCreateShader(stage.type);
-				auto const* const source = stage.source->data();
-				auto const sourceSize = static_cast<GraphicInt>(stage.source->size());
+				auto const* const source = stage.source.data();
+				auto const sourceSize = static_cast<GraphicInt>(stage.source.size());
 				glShaderSource(shader, 1, &source, &sourceSize);
 				glCompileShader(shader);
 				shaders.push_back(shader);

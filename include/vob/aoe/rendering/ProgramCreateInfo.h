@@ -8,7 +8,7 @@
 
 namespace vob::aoegl
 {
-	struct ProgramSources
+	struct ProgramCreateInfo
 	{
 		struct Stage
 		{

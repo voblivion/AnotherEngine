@@ -5,7 +5,7 @@
 #include <vob/aoe/rendering/CoreShaderSources.h>
 #include <vob/aoe/rendering/GraphicTypes.h>
 #include <vob/aoe/rendering/MaterialParamsLayout.h>
-#include <vob/aoe/rendering/ProgramSources.h>
+#include <vob/aoe/rendering/ProgramCreateInfo.h>
 #include <vob/aoe/rendering/ShadingPass.h>
 
 #include <span>
@@ -24,9 +24,9 @@ namespace vob::aoegl
 		Instanced
 	};
 
-	ProgramSources composeLightClusteringProgramSources(CoreShaderSources const& a_coreShaderSources);
+	ProgramCreateInfo makeLightClusteringProgramCreateInfo(CoreShaderSources const& a_coreShaderSources);
 
-	ProgramSources composeShadingProgramSources(
+	ProgramCreateInfo makeShadingProgramCreateInfo(
 		CoreShaderSources const& a_coreShaderSources,
 		std::string_view a_partialSource,
 		std::span<std::string const> a_defines,
@@ -35,55 +35,56 @@ namespace vob::aoegl
 		ModelType a_modelType,
 		bool a_isAlphaMasked);
 
-	ProgramSources composeDepthProgramSources(CoreShaderSources const& a_coreShaderSources, ModelType a_modelType);
+	ProgramCreateInfo makeDepthProgramCreateInfo(CoreShaderSources const& a_coreShaderSources, ModelType a_modelType);
 
-	ProgramSources composeAlphaMaskedDepthProgramSources(
+	ProgramCreateInfo makeAlphaMaskedDepthProgramCreateInfo(
 		CoreShaderSources const& a_coreShaderSources,
 		std::string_view a_partialSource,
 		std::span<std::string const> a_defines,
 		MaterialParamsLayout const& a_paramsLayout,
 		ModelType a_modelType);
 
-	ProgramSources composeShadowMapProgramSources(CoreShaderSources const& a_coreShaderSources, ModelType a_modelType);
+	ProgramCreateInfo makeShadowMapProgramCreateInfo(
+		CoreShaderSources const& a_coreShaderSources, ModelType a_modelType);
 
-	ProgramSources composeAlphaMaskedShadowMapProgramSources(
+	ProgramCreateInfo makeAlphaMaskedShadowMapProgramCreateInfo(
 		CoreShaderSources const& a_coreShaderSources,
 		std::string_view a_partialSource,
 		std::span<std::string const> a_defines,
 		MaterialParamsLayout const& a_paramsLayout,
 		ModelType a_modelType);
 
-	ProgramSources composeQuadProgramSources(
+	ProgramCreateInfo makeQuadProgramCreateInfo(
 		CoreShaderSources const& a_coreShaderSources, std::string_view a_fragmentShaderSource);
 
-	ProgramSources composeSsaoDepthProgramSources(CoreShaderSources const& a_coreShaderSources);
+	ProgramCreateInfo makeSsaoDepthProgramCreateInfo(CoreShaderSources const& a_coreShaderSources);
 
-	ProgramSources composeSsaoProgramSources(CoreShaderSources const& a_coreShaderSources);
+	ProgramCreateInfo makeSsaoProgramCreateInfo(CoreShaderSources const& a_coreShaderSources);
 
-	ProgramSources composeSsaoBlurProgramSources(CoreShaderSources const& a_coreShaderSources);
+	ProgramCreateInfo makeSsaoBlurProgramCreateInfo(CoreShaderSources const& a_coreShaderSources);
 
-	ProgramSources composeSsrProgramSources(
+	ProgramCreateInfo makeSsrProgramCreateInfo(
 		CoreShaderSources const& a_coreShaderSources, std::string_view a_skyPartialSource);
 
-	ProgramSources composeHiZReduceProgramSources(CoreShaderSources const& a_coreShaderSources);
+	ProgramCreateInfo makeHiZReduceProgramCreateInfo(CoreShaderSources const& a_coreShaderSources);
 
-	ProgramSources composeSsrPrefilterProgramSources(CoreShaderSources const& a_coreShaderSources);
+	ProgramCreateInfo makeSsrPrefilterProgramCreateInfo(CoreShaderSources const& a_coreShaderSources);
 
-	ProgramSources composeSsrDownsampleProgramSources(CoreShaderSources const& a_coreShaderSources);
+	ProgramCreateInfo makeSsrDownsampleProgramCreateInfo(CoreShaderSources const& a_coreShaderSources);
 
-	ProgramSources composeSkyProgramSources(
+	ProgramCreateInfo makeSkyProgramCreateInfo(
 		CoreShaderSources const& a_coreShaderSources, std::string_view a_skyPartialSource);
 
-	ProgramSources composeSkyIrradianceProgramSources(
+	ProgramCreateInfo makeSkyIrradianceProgramCreateInfo(
 		CoreShaderSources const& a_coreShaderSources, std::string_view a_skyPartialSource);
 
-	ProgramSources composeOpaqueCompositionProgramSources(CoreShaderSources const& a_coreShaderSources);
+	ProgramCreateInfo makeOpaqueCompositionProgramCreateInfo(CoreShaderSources const& a_coreShaderSources);
 
-	ProgramSources composeDebugProgramSources(CoreShaderSources const& a_coreShaderSources);
+	ProgramCreateInfo makeDebugProgramCreateInfo(CoreShaderSources const& a_coreShaderSources);
 
-	ProgramSources composeDebugGeometryProgramSources(CoreShaderSources const& a_coreShaderSources);
+	ProgramCreateInfo makeDebugGeometryProgramCreateInfo(CoreShaderSources const& a_coreShaderSources);
 
-	GraphicId createProgram(ProgramSources const& a_programSources, GraphicId a_optionalProgramId = k_invalidId);
+	GraphicId createProgram(ProgramCreateInfo const& a_programCreateInfo, GraphicId a_optionalProgramId = k_invalidId);
 
 	GraphicId createProgram(
 		std::string_view a_vertexShaderSource,

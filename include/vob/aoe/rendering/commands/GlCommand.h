@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vob/aoe/rendering/GraphicTypes.h>
+#include <vob/aoe/rendering/ProgramCreateInfo.h>
 
 #include <glm/glm.hpp>
 
@@ -82,13 +83,7 @@ namespace vob::aoegl
 
 	struct CreateProgramCommand
 	{
-		struct Stage
-		{
-			GraphicEnum type = 0;
-			std::shared_ptr<std::string const> source;
-		};
-
-		std::vector<Stage> stages;
+		ProgramCreateInfo createInfo;
 	};
 
 	struct AwaitProgramCommand
