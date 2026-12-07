@@ -2,9 +2,12 @@
 
 #include <vob/aoe/debug/Check.h>
 
+#include <vob/misc/std/container_util.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 
 
@@ -38,11 +41,8 @@ namespace vob::aoegl
 		}
 	}
 
-	GpuTexture createTexture(
-		GpuDeleteQueue& a_deleteQueue,
-		ImageData const& a_image,
-		TextureSettings const& a_settings,
-		float a_maxAnisotropy)
+	std::optional<TextureCreateInfo> makeTextureCreateInfo(
+		ImageData const& a_image, TextureSettings const& a_settings, float a_maxAnisotropy)
 	{
 		if (!VOB_AOE_CHECK_LOG(
 				a_settings.samplerType == TextureSettings::SamplerType::Simple,
@@ -84,81 +84,154 @@ namespace vob::aoegl
 		auto const mipLevels =
 			generateMips ? static_cast<int32_t>(std::floor(std::log2(std::max(width, height)))) + 1 : imageLevelCount;
 
-		GraphicId id;
-		glCreateTextures(GL_TEXTURE_2D, 1, &id);
-
-		glTextureStorage2D(id, mipLevels, internalFormat, width, height);
+		auto createInfo = TextureCreateInfo{};
+		createInfo.internalFormat = internalFormat;
+		createInfo.size = glm::ivec2{ width, height };
+		createInfo.levelCount = mipLevels;
+		createInfo.uploads.reserve(a_image.levels.size());
 		for (auto i = 0; i < imageLevelCount; ++i)
 		{
 			auto const& level = a_image.levels[i];
-			auto const* levelData = a_image.data.data() + level.dataOffset;
-			auto const levelWidth = static_cast<int32_t>(level.size.x);
-			auto const levelHeight = static_cast<int32_t>(level.size.y);
-			if (isCompressed)
-			{
-				glCompressedTextureSubImage2D(
-					id,
-					i /* level */,
-					0 /* x offset */,
-					0 /* y offset */,
-					levelWidth,
-					levelHeight,
-					internalFormat,
-					static_cast<GraphicSize>(level.dataSize),
-					levelData);
-			}
-			else
-			{
-				glTextureSubImage2D(
-					id,
-					i /* level */,
-					0 /* x offset */,
-					0 /* y offset */,
-					levelWidth,
-					levelHeight,
-					formatInfo.uploadFormat,
-					GL_UNSIGNED_BYTE,
-					levelData);
-			}
+			createInfo.uploads.push_back(TextureCreateInfo::Upload{
+				.level = i,
+				.size = glm::ivec2{ static_cast<int32_t>(level.size.x), static_cast<int32_t>(level.size.y) },
+				.dataOffset = level.dataOffset,
+				.dataSize = static_cast<GraphicSize>(level.dataSize),
+				.uploadFormat = formatInfo.uploadFormat,
+				.uploadType = GL_UNSIGNED_BYTE });
 		}
-
-		if (generateMips)
-		{
-			glGenerateTextureMipmap(id);
-		}
-
-		glTextureParameteri(id, GL_TEXTURE_MIN_FILTER, mipLevels > 1 ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
-		glTextureParameteri(id, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		createInfo.generateMipmaps = generateMips;
+		createInfo.minFilter = mipLevels > 1 ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR;
+		createInfo.magFilter = GL_LINEAR;
 		if (mipLevels > 1)
 		{
-			glTextureParameterf(id, GL_TEXTURE_MAX_ANISOTROPY, a_maxAnisotropy);
+			createInfo.maxAnisotropy = a_maxAnisotropy;
+		}
+		for (auto i = 0; i < 4; ++i)
+		{
+			createInfo.swizzle[i] = toGraphicSwizzle(a_settings.swizzle[i]);
+		}
+		return createInfo;
+	}
+
+	TextureCreateInfo makeSolidColorTextureCreateInfo()
+	{
+		auto createInfo = TextureCreateInfo{};
+		createInfo.internalFormat = GL_RGBA8;
+		createInfo.size = glm::ivec2{ 1, 1 };
+		createInfo.levelCount = 1;
+		createInfo.uploads.push_back(TextureCreateInfo::Upload{
+			.level = 0,
+			.size = glm::ivec2{ 1, 1 },
+			.dataOffset = 0,
+			.dataSize = 4,
+			.uploadFormat = GL_RGBA,
+			.uploadType = GL_UNSIGNED_BYTE });
+		createInfo.minFilter = GL_NEAREST;
+		createInfo.magFilter = GL_NEAREST;
+		return createInfo;
+	}
+
+	std::array<uint8_t, 4> toSolidColorPixel(glm::vec4 const& a_color)
+	{
+		auto const toUnorm8 = [](float a_value)
+		{
+			return static_cast<uint8_t>(std::lround(std::clamp(a_value, 0.0f, 1.0f) * 255.0f));
+		};
+		return std::array{toUnorm8(a_color.r), toUnorm8(a_color.g), toUnorm8(a_color.b), toUnorm8(a_color.a)};
+	}
+
+	GraphicId createTextureStorage(TextureCreateInfo const& a_createInfo)
+	{
+		GraphicId id;
+		glCreateTextures(GL_TEXTURE_2D, 1, &id);
+		glTextureStorage2D(
+			id, a_createInfo.levelCount, a_createInfo.internalFormat, a_createInfo.size.x, a_createInfo.size.y);
+
+		glTextureParameteri(id, GL_TEXTURE_MIN_FILTER, a_createInfo.minFilter);
+		glTextureParameteri(id, GL_TEXTURE_MAG_FILTER, a_createInfo.magFilter);
+		if (a_createInfo.maxAnisotropy.has_value())
+		{
+			glTextureParameterf(id, GL_TEXTURE_MAX_ANISOTROPY, *a_createInfo.maxAnisotropy);
+		}
+		glTextureParameteri(id, GL_TEXTURE_SWIZZLE_R, a_createInfo.swizzle[0]);
+		glTextureParameteri(id, GL_TEXTURE_SWIZZLE_G, a_createInfo.swizzle[1]);
+		glTextureParameteri(id, GL_TEXTURE_SWIZZLE_B, a_createInfo.swizzle[2]);
+		glTextureParameteri(id, GL_TEXTURE_SWIZZLE_A, a_createInfo.swizzle[3]);
+		return id;
+	}
+
+	void uploadTextureLevel(
+		GraphicId a_texture, TextureCreateInfo const& a_createInfo, int32_t a_uploadIndex, void const* a_data)
+	{
+		auto const& upload = a_createInfo.uploads[a_uploadIndex];
+		auto const* const data = static_cast<std::byte const*>(a_data) + upload.dataOffset;
+		if (upload.uploadFormat == 0)
+		{
+			glCompressedTextureSubImage2D(
+				a_texture,
+				upload.level,
+				0,
+				0,
+				upload.size.x,
+				upload.size.y,
+				a_createInfo.internalFormat,
+				upload.dataSize,
+				data);
+		}
+		else
+		{
+			glTextureSubImage2D(
+				a_texture,
+				upload.level,
+				0,
+				0,
+				upload.size.x,
+				upload.size.y,
+				upload.uploadFormat,
+				upload.uploadType,
+				data);
+		}
+	}
+
+	void generateTextureMipmaps(GraphicId a_texture)
+	{
+		glGenerateTextureMipmap(a_texture);
+	}
+
+	GpuTexture createTexture(
+		GpuDeleteQueue& a_deleteQueue,
+		ImageData const& a_image,
+		TextureSettings const& a_settings,
+		float a_maxAnisotropy)
+	{
+		auto const createInfo = makeTextureCreateInfo(a_image, a_settings, a_maxAnisotropy);
+		if (!createInfo.has_value())
+		{
+			return {};
 		}
 
-		glTextureParameteri(id, GL_TEXTURE_SWIZZLE_R, toGraphicSwizzle(a_settings.swizzle[0]));
-		glTextureParameteri(id, GL_TEXTURE_SWIZZLE_G, toGraphicSwizzle(a_settings.swizzle[1]));
-		glTextureParameteri(id, GL_TEXTURE_SWIZZLE_B, toGraphicSwizzle(a_settings.swizzle[2]));
-		glTextureParameteri(id, GL_TEXTURE_SWIZZLE_A, toGraphicSwizzle(a_settings.swizzle[3]));
+		auto const id = createTextureStorage(*createInfo);
+		for (auto i = 0; i < mistd::isize(createInfo->uploads); ++i)
+		{
+			uploadTextureLevel(id, *createInfo, i, a_image.data.data());
+		}
+
+		if (createInfo->generateMipmaps)
+		{
+			generateTextureMipmaps(id);
+		}
 
 		return GpuTexture{a_deleteQueue, id};
 	}
 
 	GpuTexture createSolidColorTexture(GpuDeleteQueue& a_deleteQueue, glm::vec4 const& a_color)
 	{
-		auto const toUnorm8 = [](float a_value)
-		{
-			return static_cast<uint8_t>(std::lround(std::clamp(a_value, 0.0f, 1.0f) * 255.0f));
-		};
-		auto const pixel =
-			std::array{toUnorm8(a_color.r), toUnorm8(a_color.g), toUnorm8(a_color.b), toUnorm8(a_color.a)};
+		auto const pixel = toSolidColorPixel(a_color);
 
-		GraphicId id;
-		glCreateTextures(GL_TEXTURE_2D, 1, &id);
-
-		glTextureStorage2D(id, 1, GL_RGBA8, 1, 1);
-		glTextureSubImage2D(id, 0, 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel.data());
-
-		glTextureParameteri(id, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTextureParameteri(id, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		auto const createInfo = makeSolidColorTextureCreateInfo();
+		auto const id = createTextureStorage(createInfo);
+		uploadTextureLevel(id, createInfo, 0, pixel.data());
 
 		return GpuTexture{a_deleteQueue, id};
 	}

@@ -1,6 +1,7 @@
 #include <vob/aoe/rendering/commands/GlCommandUtils.h>
 
 #include <vob/aoe/debug/Check.h>
+#include <vob/aoe/rendering/TextureUtils.h>
 
 #include <vob/misc/std/container_util.h>
 #include <vob/misc/std/ignorable_assert.h>
@@ -47,62 +48,22 @@ namespace vob::aoegl
 			int32_t& o_step,
 			GraphicId& o_result)
 		{
-			auto const uploadCount = mistd::isize(a_command.uploads);
+			auto const uploadCount = mistd::isize(a_command.createInfo.uploads);
 			if (o_step == 0)
 			{
-				glCreateTextures(GL_TEXTURE_2D, 1, &o_result);
-				glTextureStorage2D(
-					o_result, a_command.levelCount, a_command.internalFormat, a_command.size.x, a_command.size.y);
-
-				glTextureParameteri(o_result, GL_TEXTURE_MIN_FILTER, a_command.minFilter);
-				glTextureParameteri(o_result, GL_TEXTURE_MAG_FILTER, a_command.magFilter);
-				if (a_command.maxAnisotropy.has_value())
-				{
-					glTextureParameterf(o_result, GL_TEXTURE_MAX_ANISOTROPY, *a_command.maxAnisotropy);
-				}
-				glTextureParameteri(o_result, GL_TEXTURE_SWIZZLE_R, a_command.swizzle[0]);
-				glTextureParameteri(o_result, GL_TEXTURE_SWIZZLE_G, a_command.swizzle[1]);
-				glTextureParameteri(o_result, GL_TEXTURE_SWIZZLE_B, a_command.swizzle[2]);
-				glTextureParameteri(o_result, GL_TEXTURE_SWIZZLE_A, a_command.swizzle[3]);
+				o_result = createTextureStorage(a_command.createInfo);
 			}
 			else if (o_step <= uploadCount)
 			{
-				auto const& upload = a_command.uploads[o_step - 1];
-				auto const* const data = static_cast<std::byte const*>(a_command.data.get()) + upload.dataOffset;
-				if (upload.uploadFormat == 0)
-				{
-					glCompressedTextureSubImage2D(
-						o_result,
-						upload.level,
-						0,
-						0,
-						upload.size.x,
-						upload.size.y,
-						a_command.internalFormat,
-						upload.dataSize,
-						data);
-				}
-				else
-				{
-					glTextureSubImage2D(
-						o_result,
-						upload.level,
-						0,
-						0,
-						upload.size.x,
-						upload.size.y,
-						upload.uploadFormat,
-						upload.uploadType,
-						data);
-				}
+				uploadTextureLevel(o_result, a_command.createInfo, o_step - 1, a_command.data.get());
 			}
 			else
 			{
-				glGenerateTextureMipmap(o_result);
+				generateTextureMipmaps(o_result);
 			}
 
 			++o_step;
-			auto const stepCount = 1 + uploadCount + (a_command.generateMipmaps ? 1 : 0);
+			auto const stepCount = 1 + uploadCount + (a_command.createInfo.generateMipmaps ? 1 : 0);
 			return o_step < stepCount ? GlCommandStatus::InProgress : GlCommandStatus::Done;
 		}
 
