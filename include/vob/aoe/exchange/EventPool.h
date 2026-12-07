@@ -3,6 +3,7 @@
 #include <memory>
 #include <ranges>
 #include <span>
+#include <type_traits>
 #include <typeindex>
 #include <unordered_map>
 #include <utility>
@@ -15,9 +16,9 @@ namespace vob::aoexc
 	{
 	public:
 		template <typename TEvent>
-		void addEvent(TEvent const& a_event)
+		void addEvent(TEvent&& a_event)
 		{
-			getOrCreateEvents<TEvent>().push_back(a_event);
+			getOrCreateEvents<std::remove_cvref_t<TEvent>>().push_back(std::forward<TEvent>(a_event));
 		}
 
 		template <typename TEvent>
