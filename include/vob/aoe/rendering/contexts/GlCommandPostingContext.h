@@ -11,6 +11,6 @@ namespace vob::aoegl
 	struct GlCommandPostingContext
 	{
 		std::deque<GlCommand> commands;
-		int32_t postedCommandCount = 0;
+		int64_t postedCommandCount = 0;
 	};
 }

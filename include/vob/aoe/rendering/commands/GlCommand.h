@@ -16,7 +16,7 @@
 
 namespace vob::aoegl
 {
-	enum class GlCommandId : int32_t
+	enum class GlCommandId : int64_t
 	{
 	};
 
@@ -96,10 +96,16 @@ namespace vob::aoegl
 		GlCommandInput program;
 	};
 
+	struct ReleaseResultsCommand
+	{
+		std::vector<GlCommandId> ids;
+	};
+
 	using GlCommand = std::variant<
 		CreateBufferCommand,
 		CreateTexture2dCommand,
 		CreateVertexArrayCommand,
 		CreateProgramCommand,
-		AwaitProgramCommand>;
+		AwaitProgramCommand,
+		ReleaseResultsCommand>;
 }

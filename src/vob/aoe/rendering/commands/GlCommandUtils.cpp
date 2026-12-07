@@ -1,5 +1,7 @@
 #include <vob/aoe/rendering/commands/GlCommandUtils.h>
 
+#include <vob/aoe/debug/Check.h>
+
 #include <vob/misc/std/container_util.h>
 #include <vob/misc/std/ignorable_assert.h>
 
@@ -12,11 +14,15 @@ namespace vob::aoegl
 {
 	namespace
 	{
-		GraphicId resolve(GlCommandInput const& a_input, std::span<GraphicId const> a_results)
+		GraphicId resolve(GlCommandInput const& a_input, GlCommandResultsContext const& a_glCommandResultsCtx)
 		{
 			if (auto const* commandId = std::get_if<GlCommandId>(&a_input))
 			{
-				return a_results[static_cast<std::size_t>(*commandId)];
+				auto const index =
+					static_cast<int64_t>(*commandId) - static_cast<int64_t>(a_glCommandResultsCtx.firstId);
+				auto const& result = a_glCommandResultsCtx.results[static_cast<std::size_t>(index)];
+				VOB_AOE_CHECK_TERMINATE_SLOW(result.has_value(), "GL command input refers to a released result.");
+				return *result;
 			}
 
 			return std::get<GraphicId>(a_input);
@@ -25,7 +31,7 @@ namespace vob::aoegl
 		GlCommandStatus execute(
 			CreateBufferCommand const& a_command,
 			[[maybe_unused]] GpuInfo const& a_gpuInfo,
-			[[maybe_unused]] std::span<GraphicId const> a_results,
+			[[maybe_unused]] GlCommandResultsContext& o_glCommandResultsCtx,
 			[[maybe_unused]] int32_t& o_step,
 			GraphicId& o_result)
 		{
@@ -37,7 +43,7 @@ namespace vob::aoegl
 		GlCommandStatus execute(
 			CreateTexture2dCommand const& a_command,
 			[[maybe_unused]] GpuInfo const& a_gpuInfo,
-			[[maybe_unused]] std::span<GraphicId const> a_results,
+			[[maybe_unused]] GlCommandResultsContext& o_glCommandResultsCtx,
 			int32_t& o_step,
 			GraphicId& o_result)
 		{
@@ -103,7 +109,7 @@ namespace vob::aoegl
 		GlCommandStatus execute(
 			CreateVertexArrayCommand const& a_command,
 			[[maybe_unused]] GpuInfo const& a_gpuInfo,
-			std::span<GraphicId const> a_results,
+			GlCommandResultsContext& o_glCommandResultsCtx,
 			[[maybe_unused]] int32_t& o_step,
 			GraphicId& o_result)
 		{
@@ -115,7 +121,7 @@ namespace vob::aoegl
 					glVertexArrayVertexBuffer(
 						o_result,
 						binding.bindingIndex,
-						resolve(*binding.buffer, a_results),
+						resolve(*binding.buffer, o_glCommandResultsCtx),
 						binding.offset,
 						binding.stride);
 				}
@@ -148,7 +154,7 @@ namespace vob::aoegl
 
 			if (a_command.elementBuffer.has_value())
 			{
-				glVertexArrayElementBuffer(o_result, resolve(*a_command.elementBuffer, a_results));
+				glVertexArrayElementBuffer(o_result, resolve(*a_command.elementBuffer, o_glCommandResultsCtx));
 			}
 
 			return GlCommandStatus::Done;
@@ -157,7 +163,7 @@ namespace vob::aoegl
 		GlCommandStatus execute(
 			CreateProgramCommand const& a_command,
 			[[maybe_unused]] GpuInfo const& a_gpuInfo,
-			[[maybe_unused]] std::span<GraphicId const> a_results,
+			[[maybe_unused]] GlCommandResultsContext& o_glCommandResultsCtx,
 			[[maybe_unused]] int32_t& o_step,
 			GraphicId& o_result)
 		{
@@ -191,11 +197,11 @@ namespace vob::aoegl
 		GlCommandStatus execute(
 			AwaitProgramCommand const& a_command,
 			GpuInfo const& a_gpuInfo,
-			std::span<GraphicId const> a_results,
+			GlCommandResultsContext& o_glCommandResultsCtx,
 			[[maybe_unused]] int32_t& o_step,
 			GraphicId& o_result)
 		{
-			auto const program = resolve(a_command.program, a_results);
+			auto const program = resolve(a_command.program, o_glCommandResultsCtx);
 			if (a_gpuInfo.hasParallelShaderCompile)
 			{
 				auto isCompleted = GraphicInt{ GL_FALSE };
@@ -225,18 +231,35 @@ namespace vob::aoegl
 			o_result = program;
 			return GlCommandStatus::Done;
 		}
+
+		GlCommandStatus execute(
+			ReleaseResultsCommand const& a_command,
+			[[maybe_unused]] GpuInfo const& a_gpuInfo,
+			GlCommandResultsContext& o_glCommandResultsCtx,
+			[[maybe_unused]] int32_t& o_step,
+			GraphicId& o_result)
+		{
+			for (auto const id : a_command.ids)
+			{
+				auto const index = static_cast<int64_t>(id) - static_cast<int64_t>(o_glCommandResultsCtx.firstId);
+				o_glCommandResultsCtx.results[static_cast<std::size_t>(index)].reset();
+			}
+
+			o_result = k_invalidId;
+			return GlCommandStatus::Done;
+		}
 	}
 
 	GlCommandStatus executeGlCommand(
 		GlCommand const& a_command,
 		GpuInfo const& a_gpuInfo,
-		std::span<GraphicId const> a_results,
+		GlCommandResultsContext& o_glCommandResultsCtx,
 		int32_t& o_step,
 		GraphicId& o_result)
 	{
 		return std::visit(
 			[&](auto const& a_typedCommand)
-			{ return execute(a_typedCommand, a_gpuInfo, a_results, o_step, o_result); },
+			{ return execute(a_typedCommand, a_gpuInfo, o_glCommandResultsCtx, o_step, o_result); },
 			a_command);
 	}
 }

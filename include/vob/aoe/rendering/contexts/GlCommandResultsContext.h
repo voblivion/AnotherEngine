@@ -1,14 +1,17 @@
 #pragma once
 
 #include "vob/aoe/rendering/GraphicTypes.h"
+#include "vob/aoe/rendering/commands/GlCommand.h"
 
-#include <vector>
+#include <deque>
+#include <optional>
 
 
 namespace vob::aoegl
 {
 	struct GlCommandResultsContext
 	{
-		std::vector<GraphicId> results;
+		GlCommandId firstId{ 0 };
+		std::deque<std::optional<GraphicId>> results;
 	};
 }
