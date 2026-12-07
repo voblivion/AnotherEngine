@@ -5,6 +5,7 @@
 #include <vob/aoe/rendering/CoreShaderSources.h>
 #include <vob/aoe/rendering/GraphicTypes.h>
 #include <vob/aoe/rendering/MaterialParamsLayout.h>
+#include <vob/aoe/rendering/ProgramSources.h>
 #include <vob/aoe/rendering/ShadingPass.h>
 
 #include <span>
@@ -16,6 +17,74 @@ namespace vob::aoegl
 {
 	bool tryExportCoreShaders();
 
+	enum class ModelType
+	{
+		Static,
+		Rigged,
+		Instanced
+	};
+
+	ProgramSources composeLightClusteringProgramSources(CoreShaderSources const& a_coreShaderSources);
+
+	ProgramSources composeShadingProgramSources(
+		CoreShaderSources const& a_coreShaderSources,
+		std::string_view a_partialSource,
+		std::span<std::string const> a_defines,
+		MaterialParamsLayout const& a_paramsLayout,
+		ShadingPass a_shadingPass,
+		ModelType a_modelType,
+		bool a_isAlphaMasked);
+
+	ProgramSources composeDepthProgramSources(CoreShaderSources const& a_coreShaderSources, ModelType a_modelType);
+
+	ProgramSources composeAlphaMaskedDepthProgramSources(
+		CoreShaderSources const& a_coreShaderSources,
+		std::string_view a_partialSource,
+		std::span<std::string const> a_defines,
+		MaterialParamsLayout const& a_paramsLayout,
+		ModelType a_modelType);
+
+	ProgramSources composeShadowMapProgramSources(CoreShaderSources const& a_coreShaderSources, ModelType a_modelType);
+
+	ProgramSources composeAlphaMaskedShadowMapProgramSources(
+		CoreShaderSources const& a_coreShaderSources,
+		std::string_view a_partialSource,
+		std::span<std::string const> a_defines,
+		MaterialParamsLayout const& a_paramsLayout,
+		ModelType a_modelType);
+
+	ProgramSources composeQuadProgramSources(
+		CoreShaderSources const& a_coreShaderSources, std::string_view a_fragmentShaderSource);
+
+	ProgramSources composeSsaoDepthProgramSources(CoreShaderSources const& a_coreShaderSources);
+
+	ProgramSources composeSsaoProgramSources(CoreShaderSources const& a_coreShaderSources);
+
+	ProgramSources composeSsaoBlurProgramSources(CoreShaderSources const& a_coreShaderSources);
+
+	ProgramSources composeSsrProgramSources(
+		CoreShaderSources const& a_coreShaderSources, std::string_view a_skyPartialSource);
+
+	ProgramSources composeHiZReduceProgramSources(CoreShaderSources const& a_coreShaderSources);
+
+	ProgramSources composeSsrPrefilterProgramSources(CoreShaderSources const& a_coreShaderSources);
+
+	ProgramSources composeSsrDownsampleProgramSources(CoreShaderSources const& a_coreShaderSources);
+
+	ProgramSources composeSkyProgramSources(
+		CoreShaderSources const& a_coreShaderSources, std::string_view a_skyPartialSource);
+
+	ProgramSources composeSkyIrradianceProgramSources(
+		CoreShaderSources const& a_coreShaderSources, std::string_view a_skyPartialSource);
+
+	ProgramSources composeOpaqueCompositionProgramSources(CoreShaderSources const& a_coreShaderSources);
+
+	ProgramSources composeDebugProgramSources(CoreShaderSources const& a_coreShaderSources);
+
+	ProgramSources composeDebugGeometryProgramSources(CoreShaderSources const& a_coreShaderSources);
+
+	GraphicId createProgram(ProgramSources const& a_programSources, GraphicId a_optionalProgramId = k_invalidId);
+
 	GraphicId createProgram(
 		std::string_view a_vertexShaderSource,
 		std::string_view a_fragmentShaderSource,
@@ -23,13 +92,6 @@ namespace vob::aoegl
 
 	GraphicId createLightClusteringProgram(
 		CoreShaderSources const& a_coreShaderSources, GraphicId a_optionalProgramId = k_invalidId);
-
-	enum class ModelType
-	{
-		Static,
-		Rigged,
-		Instanced
-	};
 
 	// Appends a material partial to the pass shell; the shell forward-declares what the partial defines.
 	GraphicId createShadingProgram(
