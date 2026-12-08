@@ -1,7 +1,9 @@
 #include <vob/aoe/rendering/commands/GlCommandUtils.h>
 
 #include <vob/aoe/debug/Check.h>
+#include <vob/aoe/rendering/BufferUtils.h>
 #include <vob/aoe/rendering/TextureUtils.h>
+#include <vob/aoe/rendering/VertexArrayUtils.h>
 
 #include <vob/misc/std/container_util.h>
 #include <vob/misc/std/ignorable_assert.h>
@@ -36,8 +38,7 @@ namespace vob::aoegl
 			[[maybe_unused]] int32_t& o_step,
 			GraphicId& o_result)
 		{
-			glCreateBuffers(1, &o_result);
-			glNamedBufferStorage(o_result, a_command.size, a_command.data.get(), a_command.flags);
+			o_result = createBuffer(a_command.createInfo, a_command.data.get());
 			return GlCommandStatus::Done;
 		}
 
@@ -74,50 +75,18 @@ namespace vob::aoegl
 			[[maybe_unused]] int32_t& o_step,
 			GraphicId& o_result)
 		{
-			glCreateVertexArrays(1, &o_result);
-			for (auto const& binding : a_command.bindings)
+			auto bindingBuffers = std::vector<GraphicId>{};
+			bindingBuffers.reserve(a_command.bindingBuffers.size());
+			for (auto const& bindingBuffer : a_command.bindingBuffers)
 			{
-				if (binding.buffer.has_value())
-				{
-					glVertexArrayVertexBuffer(
-						o_result,
-						binding.bindingIndex,
-						resolve(*binding.buffer, o_glCommandResultsCtx),
-						binding.offset,
-						binding.stride);
-				}
-				if (binding.divisor != 0)
-				{
-					glVertexArrayBindingDivisor(o_result, binding.bindingIndex, binding.divisor);
-				}
+				bindingBuffers.push_back(
+					bindingBuffer.has_value() ? resolve(*bindingBuffer, o_glCommandResultsCtx) : k_invalidId);
 			}
+			auto const elementBuffer = a_command.elementBuffer.has_value()
+				? resolve(*a_command.elementBuffer, o_glCommandResultsCtx)
+				: k_invalidId;
 
-			for (auto const& attribute : a_command.attributes)
-			{
-				glEnableVertexArrayAttrib(o_result, attribute.location);
-				if (attribute.isInteger)
-				{
-					glVertexArrayAttribIFormat(
-						o_result, attribute.location, attribute.componentCount, attribute.type, attribute.offset);
-				}
-				else
-				{
-					glVertexArrayAttribFormat(
-						o_result,
-						attribute.location,
-						attribute.componentCount,
-						attribute.type,
-						attribute.isNormalized ? GL_TRUE : GL_FALSE,
-						attribute.offset);
-				}
-				glVertexArrayAttribBinding(o_result, attribute.location, attribute.bindingIndex);
-			}
-
-			if (a_command.elementBuffer.has_value())
-			{
-				glVertexArrayElementBuffer(o_result, resolve(*a_command.elementBuffer, o_glCommandResultsCtx));
-			}
-
+			o_result = createVertexArray(a_command.createInfo, bindingBuffers, elementBuffer);
 			return GlCommandStatus::Done;
 		}
 
