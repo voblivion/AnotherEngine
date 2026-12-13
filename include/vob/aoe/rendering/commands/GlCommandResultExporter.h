@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vob/aoe/rendering/contexts/GlCommandPostingContext.h"
+#include "vob/aoe/rendering/contexts/GlCommandResultsContext.h"
 
 #include "vob/aoe/engine/EcsWorldDataAccess.h"
 #include "vob/aoe/exchange/EventPool.h"
@@ -10,7 +10,7 @@
 
 namespace vob::aoegl
 {
-	class GlCommandExporter
+	class GlCommandResultExporter
 	{
 	  public:
 		void init(aoeng::EcsWorldDataAccessRegistrar& a_wdar);
@@ -21,6 +21,6 @@ namespace vob::aoegl
 			aoexc::EventPool& a_excEvents) const;
 
 	  private:
-		aoeng::EcsWorldContextRef<GlCommandPostingContext> m_glCommandPostingCtx;
+		aoeng::EcsWorldContextRef<GlCommandResultsContext const> m_glCommandResultsCtx;
 	};
 }

@@ -1,7 +1,6 @@
 #include "vob/aoe/rendering/commands/GlCommandImporter.h"
 
-#include <vob/misc/std/container_util.h>
-
+#include <cstdint>
 #include <utility>
 
 
@@ -23,6 +22,7 @@ namespace vob::aoegl
 		{
 			glCommandPostingCtx.commands.push_back(std::move(command));
 		}
-		glCommandPostingCtx.postedCommandCount += mistd::isize(commands);
+		glCommandPostingCtx.nextCommandId = GlCommandId{
+			static_cast<int64_t>(glCommandPostingCtx.nextCommandId) + static_cast<int64_t>(commands.size()) };
 	}
 }

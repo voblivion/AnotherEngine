@@ -21,7 +21,7 @@ namespace vob::aoegl
 		aoeng::EcsWorldContextRef<GpuInfoContext const> m_gpuInfoCtx;
 		aoeng::EcsWorldContextRef<GlCommandExecutionBudgetContext const> m_glCommandExecutionBudgetCtx;
 		aoeng::EcsWorldContextRef<GlCommandPostingContext> m_glCommandPostingCtx;
-		aoeng::EcsWorldContextRef<GlCommandResultsContext> m_glCommandResultsCtx;
 		aoeng::EcsWorldContextRef<GlCommandExecutionStateContext> m_glCommandExecutionStateCtx;
+		aoeng::EcsWorldContextRef<GlCommandResultsContext> m_glCommandResultsCtx;
 	};
 }

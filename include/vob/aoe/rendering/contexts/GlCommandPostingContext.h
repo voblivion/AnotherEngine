@@ -2,15 +2,14 @@
 
 #include "vob/aoe/rendering/commands/GlCommand.h"
 
-#include <cstdint>
-#include <deque>
+#include <vector>
 
 
 namespace vob::aoegl
 {
 	struct GlCommandPostingContext
 	{
-		std::deque<GlCommand> commands;
-		int64_t postedCommandCount = 0;
+		std::vector<GlCommand> commands;
+		GlCommandId nextCommandId{ 0 };
 	};
 }

@@ -55,6 +55,11 @@ namespace vob::aoegl
 		std::vector<GlCommandId> ids;
 	};
 
+	struct GlCommandResult
+	{
+		std::optional<GraphicId> value;
+	};
+
 	using GlCommand = std::variant<
 		CreateBufferCommand,
 		CreateTexture2dCommand,

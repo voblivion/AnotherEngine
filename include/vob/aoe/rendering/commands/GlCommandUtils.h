@@ -1,11 +1,7 @@
 #pragma once
 
 #include <vob/aoe/rendering/GpuInfo.h>
-#include <vob/aoe/rendering/GraphicTypes.h>
-#include <vob/aoe/rendering/commands/GlCommand.h>
-#include <vob/aoe/rendering/contexts/GlCommandResultsContext.h>
-
-#include <cstdint>
+#include <vob/aoe/rendering/contexts/GlCommandExecutionStateContext.h>
 
 
 namespace vob::aoegl
@@ -18,9 +14,5 @@ namespace vob::aoegl
 	};
 
 	GlCommandStatus executeGlCommand(
-		GlCommand const& a_command,
-		GpuInfo const& a_gpuInfo,
-		GlCommandResultsContext& o_glCommandResultsCtx,
-		int32_t& o_step,
-		GraphicId& o_result);
+		GpuInfo const& a_gpuInfo, GlCommandExecutionStateContext& o_glCommandExecutionStateCtx);
 }
