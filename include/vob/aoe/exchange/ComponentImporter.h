@@ -10,8 +10,21 @@
 
 namespace vob::aoexc
 {
-	template <typename TComponent, typename TCopier = AssignmentCopier, typename TEntityTranslator = SameEntity>
-	class ComponentImporter
+	template <
+		typename TComponent,
+		typename TCopier = AssignmentCopier,
+		typename TEntityTranslator = SameEntity,
+		typename TGet = entt::get_t<>,
+		typename TExclude = entt::exclude_t<>>
+	class ComponentImporter;
+
+	template <
+		typename TComponent,
+		typename TCopier,
+		typename TEntityTranslator,
+		typename... TGets,
+		typename TExclude>
+	class ComponentImporter<TComponent, TCopier, TEntityTranslator, entt::get_t<TGets...>, TExclude>
 	{
 	public:
 		void init(aoeng::EcsWorldDataAccessRegistrar& a_wdar)
@@ -27,13 +40,17 @@ namespace vob::aoexc
 			[[maybe_unused]] EventPool const& a_excEvents) const
 		{
 			auto& components = m_components.get(a_wdap);
-			for (auto [excEntity, excComponent] : a_excRegistry.view<TComponent>().each())
+			auto const excEntities = a_excRegistry.view<TComponent const, TGets const...>(TExclude{});
+			for (auto const excEntity : excEntities)
 			{
 				auto const entity = m_entityTranslator(a_wdap, excEntity);
-				if (components.contains(entity))
+				if (entity == entt::null)
 				{
-					m_copier(a_wdap, excComponent, components.get(entity));
+					continue;
 				}
+
+				auto& component = components.contains(entity) ? components.get(entity) : components.emplace(entity);
+				m_copier(a_wdap, excEntities.template get<TComponent const>(excEntity), component);
 			}
 		}
 

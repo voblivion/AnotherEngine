@@ -5,7 +5,9 @@ namespace vob::aoexc
 {
 	entt::registry& EcsExchangeData::beginStore()
 	{
-		return m_registries[m_writeRegistryIndex].first;
+		auto& registry = m_registries[m_writeRegistryIndex].first;
+		registry.clear();
+		return registry;
 	}
 
 	void EcsExchangeData::endStore(EventPool& a_eventPool)

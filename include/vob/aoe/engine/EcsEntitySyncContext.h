@@ -16,6 +16,17 @@ namespace vob::aoeng
 			entt::entity theirEntity;
 		};
 
+		struct EntityMapping
+		{
+			entt::entity mappedEntity = entt::null;
+			entt::entt_traits<entt::entity>::version_type version = 0;
+		};
+
+		std::vector<EntityMapping> const& getTheirToOurMappings() const
+		{
+			return m_toOurs;
+		}
+
 		entt::entity tryGetOurEntity(entt::entity a_theirEntity) const
 		{
 			return tryGet(m_toOurs, a_theirEntity);
@@ -42,19 +53,20 @@ namespace vob::aoeng
 
 		void unMapEntities(entt::entity a_ourEntity)
 		{
-			auto const theirIndex = static_cast<size_t>(entt::to_entity(a_ourEntity));
-			auto const theirEntity = m_toTheirs[theirIndex].mappedEntity;
-			m_toTheirs[theirIndex].mappedEntity = entt::null;
-			m_toOurs[static_cast<size_t>(entt::to_entity(theirEntity))].mappedEntity = entt::null;
+			auto const theirEntity = tryGet(m_toTheirs, a_ourEntity);
+			if (theirEntity == entt::null)
+			{
+				return;
+			}
+
+			reset(m_toTheirs, a_ourEntity);
+			if (tryGet(m_toOurs, theirEntity) == a_ourEntity)
+			{
+				reset(m_toOurs, theirEntity);
+			}
 		}
 
 	private:
-		struct EntityMapping
-		{
-			entt::entity mappedEntity = entt::null;
-			entt::entt_traits<entt::entity>::version_type version = 0;
-		};
-
 		static entt::entity tryGet(std::vector<EntityMapping> const& a_mappings, entt::entity a_entity)
 		{
 			auto const index = static_cast<size_t>(entt::to_entity(a_entity));
@@ -75,6 +87,11 @@ namespace vob::aoeng
 			}
 			a_mappings[index].version = entt::to_version(a_entity);
 			a_mappings[index].mappedEntity = a_mappedEntity;
+		}
+
+		static void reset(std::vector<EntityMapping>& a_mappings, entt::entity a_entity)
+		{
+			a_mappings[static_cast<size_t>(entt::to_entity(a_entity))].mappedEntity = entt::null;
 		}
 
 		std::vector<EntityMapping> m_toOurs;
