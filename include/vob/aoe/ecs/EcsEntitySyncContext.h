@@ -5,7 +5,7 @@
 #include <vector>
 
 
-namespace vob::aoeng
+namespace vob::aoecs
 {
 	struct EcsEntitySyncContext
 	{

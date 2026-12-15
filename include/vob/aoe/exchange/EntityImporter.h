@@ -1,6 +1,6 @@
 #pragma once
 
-#include <vob/aoe/engine/EcsEntitySyncContext.h>
+#include <vob/aoe/ecs/EcsEntitySyncContext.h>
 #include <vob/aoe/engine/EcsWorldDataAccess.h>
 #include <vob/aoe/exchange/EventPool.h>
 
@@ -21,6 +21,6 @@ namespace vob::aoexc
 
 	private:
 		aoeng::EcsWorldRegistryRef m_registry;
-		aoeng::EcsWorldContextRef<aoeng::EcsEntitySyncContext> m_entitySyncCtx;
+		aoeng::EcsWorldContextRef<aoecs::EcsEntitySyncContext> m_entitySyncCtx;
 	};
 }

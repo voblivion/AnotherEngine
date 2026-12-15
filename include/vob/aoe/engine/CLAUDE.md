@@ -7,5 +7,4 @@ Core game loop, world abstraction, ECS world, frame scheduling.
 - `EcsWorldDataAccess.h` — the accessor types (`EcsWorldContextRef`, `EcsWorldViewRef`, etc) systems use to declare what data they touch.
 - `EcsWorld.h/.cpp` — `IWorld` impl: registry + systems scheduled across threads.
 - `MultiWorld.h` — `IWorld` impl composing several `IWorld`s, each on its own thread.
-- `EcsEntitySyncContext.h` — bidirectional entity-id mapping between two registries, used alongside `exchange/`.
 - `TracyFrameSystem.h` — marks a Tracy frame boundary each tick.

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <vob/aoe/engine/EcsEntitySyncContext.h>
+#include <vob/aoe/ecs/EcsEntitySyncContext.h>
 #include <vob/aoe/engine/EcsWorldDataAccess.h>
 
 #include <entt/entt.hpp>
@@ -36,7 +36,7 @@ namespace vob::aoexc
 		}
 
 	private:
-		aoeng::EcsWorldContextRef<aoeng::EcsEntitySyncContext const> m_entitySyncCtx;
+		aoeng::EcsWorldContextRef<aoecs::EcsEntitySyncContext const> m_entitySyncCtx;
 	};
 
 	class ToTheirEntity
@@ -53,6 +53,6 @@ namespace vob::aoexc
 		}
 
 	private:
-		aoeng::EcsWorldContextRef<aoeng::EcsEntitySyncContext const> m_entitySyncCtx;
+		aoeng::EcsWorldContextRef<aoecs::EcsEntitySyncContext const> m_entitySyncCtx;
 	};
 }
